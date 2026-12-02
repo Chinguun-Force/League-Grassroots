@@ -31,7 +31,7 @@ export default function LoginPage() {
         <div className="col" style={{ gap: 6, alignItems: 'center', textAlign: 'center', marginBottom: 8 }}>
           <img src="/icon.svg" alt="" width={64} height={64} style={{ borderRadius: 16 }} />
           <h1 className="title" style={{ fontSize: 24 }}>Grassroots League</h1>
-          <span className="muted" style={{ fontSize: 14 }}>Статистикчийн нэвтрэх хэсэг · league.grassroots.mn</span>
+          <span className="muted" style={{ fontSize: 14 }}>Статистикч, админ нэвтрэх · league.grassroots.mn</span>
         </div>
         <label className="col" style={{ gap: 6, fontSize: 14, fontWeight: 800 }}>
           Имэйл
