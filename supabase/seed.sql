@@ -5,21 +5,29 @@
 do $$
 declare
   stat uuid := (select id from public.profiles where role = 'statistician' order by created_at limit 1);
-  t uuid;
+  t uuid; dm uuid; ds uuid; sc10 uuid; sc45 uuid; sc18 uuid; sc3 uuid;
   h10 uuid; a45 uuid; s18 uuid; s3 uuid; u15a uuid; u15b uuid;
   g1 uuid; g2 uuid; g3 uuid;
 begin
   if stat is null then raise exception 'Create a statistician user first'; end if;
 
-  insert into public.tournaments (name, district, venue, starts_on, ends_on)
-  values ('Өвлийн аварга 2026', 'Майнерс', 'Эрдэнэт спорт ордон', '2026-12-12', '2026-12-14') returning id into t;
+  insert into public.districts (name) values ('Майнерс') returning id into dm;
+  insert into public.districts (name) values ('Стэпп') returning id into ds;
+  insert into public.schools (name, district_id, district) values ('10-р сургууль', dm, 'Майнерс') returning id into sc10;
+  insert into public.schools (name, district_id, district) values ('18-р сургууль', dm, 'Майнерс') returning id into sc18;
+  insert into public.schools (name, district_id, district) values ('45-р сургууль', ds, 'Стэпп') returning id into sc45;
+  insert into public.schools (name, district_id, district) values ('3-р сургууль', ds, 'Стэпп') returning id into sc3;
 
-  insert into public.teams (school, district, age_group, coach_name) values ('10-р сургууль', 'Майнерс', 'U13B', 'Б. Батэрдэнэ') returning id into h10;
-  insert into public.teams (school, district, age_group, coach_name) values ('45-р сургууль', 'Стэпп', 'U13B', 'Ганзориг') returning id into a45;
-  insert into public.teams (school, district, age_group, coach_name) values ('18-р сургууль', 'Майнерс', 'U13B', 'Д. Отгонбаяр') returning id into s18;
-  insert into public.teams (school, district, age_group, coach_name) values ('3-р сургууль', 'Стэпп', 'U13B', 'Энхжин') returning id into s3;
-  insert into public.teams (school, district, age_group, coach_name) values ('10-р сургууль', 'Майнерс', 'U15B', 'Б. Батэрдэнэ') returning id into u15a;
-  insert into public.teams (school, district, age_group, coach_name) values ('18-р сургууль', 'Майнерс', 'U15B', 'Д. Отгонбаяр') returning id into u15b;
+  insert into public.tournaments (name, district, venue, starts_on, ends_on)
+  values ('Өвлийн аварга 2026', 'Майнерс, Стэпп', 'Эрдэнэт спорт ордон', '2026-12-12', '2026-12-14') returning id into t;
+  insert into public.tournament_districts (tournament_id, district_id) values (t, dm), (t, ds);
+
+  insert into public.teams (school_id, school, district, age_group, coach_name) values (sc10, '10-р сургууль', 'Майнерс', 'U13B', 'Б. Батэрдэнэ') returning id into h10;
+  insert into public.teams (school_id, school, district, age_group, coach_name) values (sc45, '45-р сургууль', 'Стэпп', 'U13B', 'Ганзориг') returning id into a45;
+  insert into public.teams (school_id, school, district, age_group, coach_name) values (sc18, '18-р сургууль', 'Майнерс', 'U13B', 'Д. Отгонбаяр') returning id into s18;
+  insert into public.teams (school_id, school, district, age_group, coach_name) values (sc3, '3-р сургууль', 'Стэпп', 'U13B', 'Энхжин') returning id into s3;
+  insert into public.teams (school_id, school, district, age_group, coach_name) values (sc10, '10-р сургууль', 'Майнерс', 'U15B', 'Б. Батэрдэнэ') returning id into u15a;
+  insert into public.teams (school_id, school, district, age_group, coach_name) values (sc18, '18-р сургууль', 'Майнерс', 'U15B', 'Д. Отгонбаяр') returning id into u15b;
 
   insert into public.players (team_id, full_name, jersey, paid) values
     (h10, 'Бат-Очир', 4, true), (h10, 'Тэмүүлэн', 5, true), (h10, 'Анар', 7, true), (h10, 'Билгүүн', 8, false),

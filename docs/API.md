@@ -57,11 +57,11 @@ es.addEventListener('boxscore', (e) => {
 
 ## League-ийн Grassroots-оос авах өгөгдөл
 
-League нь сургууль, анги, хүүхдийг Grassroots API-аас татна (`src/lib/grassroots/sync.ts`):
+League нь тойрог (сургуулиудтайгаа), анги, хүүхдийг Grassroots API-аас татна (`src/lib/grassroots/sync.ts`). Тэмцээн үүсгэхдээ админ тойрог сонгоход тухайн тойргийн бүх сургууль тэмцээнд орно:
 
 | Grassroots endpoint | Талбарууд |
 |---|---|
-| `GET /schools` | `id, name, district` |
+| `GET /districts` | `id, name, schools: [{ id, name }]` — тойрог бүр өөрийн сургуулиудыг массиваар |
 | `GET /classes` | `id, school_id, category` (`U7B` … `U18G`), `coach_name` |
 | `GET /children` | `id, class_id, full_name, jersey_number, exam_passed, paid` |
 

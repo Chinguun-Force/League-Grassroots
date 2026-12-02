@@ -52,15 +52,20 @@ export async function resetPassword(f: FormData) {
 export async function createTournament(f: FormData) {
   await requireAdmin();
   const name = str(f, 'name');
+  const districtIds = f.getAll('district_ids').map(String).filter(Boolean);
   if (name.length < 3) back('/admin/tournaments', { err: 'Тэмцээний нэр оруулна уу' });
+  if (!districtIds.length) back('/admin/tournaments', { err: 'Дор хаяж нэг тойрог сонгоно уу' });
   const db = await supabaseServer();
+  const { data: ds } = await db.from('districts').select('name').in('id', districtIds);
   const { data, error } = await db.from('tournaments').insert({
-    name, district: str(f, 'district') || null, venue: str(f, 'venue') || null,
+    name, district: (ds ?? []).map((d) => d.name).join(', ') || null, venue: str(f, 'venue') || null,
     starts_on: str(f, 'starts_on') || null, ends_on: str(f, 'ends_on') || null,
   }).select('id').single();
   if (error) back('/admin/tournaments', { err: error.message });
+  const link = await db.from('tournament_districts').insert(districtIds.map((d) => ({ tournament_id: data!.id, district_id: d })));
+  if (link.error) back('/admin/tournaments', { err: link.error.message });
   revalidatePath('/admin/tournaments');
-  redirect(`/admin/tournaments/${data!.id}?ok=${encodeURIComponent('Тэмцээн үүслээ. Одоо тоглолтуудаа нэмнэ үү.')}`);
+  redirect(`/admin/tournaments/${data!.id}?ok=${encodeURIComponent('Тэмцээн үүслээ. Сонгосон тойргийн сургуулиуд орсон. Одоо тоглолтуудаа нэмнэ үү.')}`);
 }
 
 export async function createGame(f: FormData) {
@@ -71,7 +76,11 @@ export async function createGame(f: FormData) {
   const date = str(f, 'date'), time = str(f, 'time');
   if (!date || !time) back(path, { err: 'Огноо, цагаа оруулна уу' });
   const db = await supabaseServer();
-  const { data: teams } = await db.from('teams').select('id, age_group').in('id', [home, away]);
+  const { data: teams } = await db.from('teams').select('id, age_group, school:schools(district_id)').in('id', [home, away]);
+  const { data: tds } = await db.from('tournament_districts').select('district_id').eq('tournament_id', tid);
+  const allowed = new Set((tds ?? []).map((x) => x.district_id));
+  /* eslint-disable-next-line @typescript-eslint/no-explicit-any */
+  if ((teams ?? []).some((t: any) => !allowed.has(t.school?.district_id))) back(path, { err: 'Баг энэ тэмцээний тойрогт хамаарахгүй байна' });
   const cats = new Set((teams ?? []).map((t) => t.age_group));
   if (cats.size !== 1) back(path, { err: 'Хоёр баг нэг ангилалд (жишээ нь U13B) байх ёстой' });
   const category = [...cats][0];
@@ -115,18 +124,33 @@ export async function runSync() {
   const r = await syncFromGrassroots(supabaseAdmin());
   revalidatePath('/admin/grassroots');
   back('/admin/grassroots', r.ok
-    ? { ok: `${r.schools} сургууль, ${r.teams} анги, ${r.players} хүүхэд татлаа. ${r.message}` }
+    ? { ok: `${r.districts} тойрог, ${r.schools} сургууль, ${r.teams} анги, ${r.players} хүүхэд татлаа. ${r.message}` }
     : { err: r.message });
 }
 
 /** Until the Grassroots API exists: add a team and its children by hand. */
 export async function addTeamManually(f: FormData) {
   await requireAdmin();
-  const school = str(f, 'school'), category = str(f, 'age_group');
-  if (school.length < 2 || !isCategory(category)) back('/admin/grassroots', { err: 'Сургууль, ангиллаа сонгоно уу' });
+  const school = str(f, 'school'), districtName = str(f, 'district'), category = str(f, 'age_group');
+  if (school.length < 2 || districtName.length < 2 || !isCategory(category)) back('/admin/grassroots', { err: 'Тойрог, сургууль, ангиллаа оруулна уу' });
   const db = await supabaseServer();
+
+  // find or create the district and the school (manual rows have no external_id)
+  let { data: dist } = await db.from('districts').select('id').eq('name', districtName).limit(1).maybeSingle();
+  if (!dist) {
+    const r = await db.from('districts').insert({ name: districtName }).select('id').single();
+    if (r.error) back('/admin/grassroots', { err: r.error.message });
+    dist = r.data;
+  }
+  let { data: sch } = await db.from('schools').select('id').eq('district_id', dist!.id).eq('name', school).limit(1).maybeSingle();
+  if (!sch) {
+    const r = await db.from('schools').insert({ name: school, district_id: dist!.id, district: districtName }).select('id').single();
+    if (r.error) back('/admin/grassroots', { err: r.error.message });
+    sch = r.data;
+  }
+
   const { data: team, error } = await db.from('teams').insert({
-    school, district: str(f, 'district') || null, age_group: category, coach_name: str(f, 'coach_name') || null,
+    school, school_id: sch!.id, district: districtName, age_group: category, coach_name: str(f, 'coach_name') || null,
   }).select('id').single();
   if (error) back('/admin/grassroots', { err: error.message });
   // one child per line: "7 Анар" (number optional)
@@ -139,5 +163,5 @@ export async function addTeamManually(f: FormData) {
     if (p.error) back('/admin/grassroots', { err: p.error.message });
   }
   revalidatePath('/admin/grassroots');
-  back('/admin/grassroots', { ok: `${school} ${category} — ${players.length} хүүхэдтэй баг нэмэгдлээ` });
+  back('/admin/grassroots', { ok: `${districtName} · ${school} ${category} — ${players.length} хүүхэдтэй баг нэмэгдлээ` });
 }

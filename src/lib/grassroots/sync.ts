@@ -1,8 +1,8 @@
-// Pulls schools, classes (= teams) and children (= players) from the Grassroots API.
+// Pulls districts (with their schools), classes (= teams) and children (= players) from the Grassroots API.
 // Runs on the server with the admin client. Idempotent: everything is matched on external_id.
 //
 // Expected Grassroots API (to agree with the agency — adjust the mappers below if theirs differs):
-//   GET {GRASSROOTS_API_URL}/schools   → [{ id, name, district }]
+//   GET {GRASSROOTS_API_URL}/districts → [{ id, name, schools: [{ id, name }] }]
 //   GET {GRASSROOTS_API_URL}/classes   → [{ id, school_id, category: "U13B", coach_name }]
 //   GET {GRASSROOTS_API_URL}/children  → [{ id, class_id, full_name, jersey_number, exam_passed, paid }]
 //   Header: Authorization: Bearer {GRASSROOTS_API_KEY}
@@ -24,19 +24,31 @@ async function get(path: string): Promise<any[]> {
   return Array.isArray(body) ? body : body.data ?? body.items ?? [];
 }
 
-export interface SyncResult { ok: boolean; schools: number; teams: number; players: number; message: string }
+export interface SyncResult { ok: boolean; districts: number; schools: number; teams: number; players: number; message: string }
 
 export async function syncFromGrassroots(db: SupabaseClient): Promise<SyncResult> {
   if (!grassrootsConfigured()) {
-    return { ok: false, schools: 0, teams: 0, players: 0, message: 'GRASSROOTS_API_URL тохируулаагүй — Grassroots API ирэхэд идэвхжинэ.' };
+    return { ok: false, districts: 0, schools: 0, teams: 0, players: 0, message: 'GRASSROOTS_API_URL тохируулаагүй — Grassroots API ирэхэд идэвхжинэ.' };
   }
   const { data: run } = await db.from('sync_runs').insert({}).select('id').single();
   const now = new Date().toISOString();
   try {
-    const [schools, classes, children] = await Promise.all([get('/schools'), get('/classes'), get('/children')]);
+    const [districts, classes, children] = await Promise.all([get('/districts'), get('/classes'), get('/children')]);
 
+    const d = await db.from('districts').upsert(
+      districts.map((x) => ({ external_id: String(x.id), name: x.name, synced_at: now })),
+      { onConflict: 'external_id' },
+    ).select('id, external_id, name');
+    if (d.error) throw new Error(d.error.message);
+    const districtBy = new Map((d.data ?? []).map((r: any) => [r.external_id, r]));
+
+    // each district carries its schools
+    const schools = districts.flatMap((x) => (Array.isArray(x.schools) ? x.schools : []).map((sc: any) => ({ ...sc, district_ext: String(x.id) })));
     const s = await db.from('schools').upsert(
-      schools.map((x) => ({ external_id: String(x.id), name: x.name, district: x.district ?? null, synced_at: now })),
+      schools.map((x) => {
+        const dist: any = districtBy.get(x.district_ext);
+        return { external_id: String(x.id), name: x.name, district_id: dist?.id ?? null, district: dist?.name ?? null, synced_at: now };
+      }),
       { onConflict: 'external_id' },
     ).select('id, external_id, name, district');
     if (s.error) throw new Error(s.error.message);
@@ -66,13 +78,13 @@ export async function syncFromGrassroots(db: SupabaseClient): Promise<SyncResult
     }
 
     const skipped = classes.length - validClasses.length;
-    const result = { ok: true, schools: schools.length, teams: validClasses.length, players: rows.length,
+    const result = { ok: true, districts: districts.length, schools: schools.length, teams: validClasses.length, players: rows.length,
       message: skipped ? `${skipped} анги ангиллын кодгүй (U13B гэх мэт) тул алгассан` : 'Амжилттай' };
     if (run) await db.from('sync_runs').update({ ...result, finished_at: new Date().toISOString() }).eq('id', run.id);
     return result;
   } catch (e) {
     const message = e instanceof Error ? e.message : String(e);
     if (run) await db.from('sync_runs').update({ ok: false, message, finished_at: new Date().toISOString() }).eq('id', run.id);
-    return { ok: false, schools: 0, teams: 0, players: 0, message };
+    return { ok: false, districts: 0, schools: 0, teams: 0, players: 0, message };
   }
 }

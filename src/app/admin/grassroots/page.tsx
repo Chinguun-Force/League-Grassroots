@@ -10,12 +10,14 @@ const fmt = new Intl.DateTimeFormat('mn-MN', { dateStyle: 'short', timeStyle: 's
 export default async function GrassrootsData({ searchParams }: { searchParams: SP }) {
   const msg = await searchParams;
   const db = await supabaseServer();
-  const [s, t, p, runs, teams] = await Promise.all([
+  const [dc, s, t, p, runs, teams, districts] = await Promise.all([
+    db.from('districts').select('*', { count: 'exact', head: true }),
     db.from('schools').select('*', { count: 'exact', head: true }),
     db.from('teams').select('*', { count: 'exact', head: true }),
     db.from('players').select('*', { count: 'exact', head: true }),
     db.from('sync_runs').select('*').order('started_at', { ascending: false }).limit(5),
-    db.from('teams').select('id, school, age_group, coach_name, external_id, players(count)').order('age_group').order('school'),
+    db.from('teams').select('id, school, district, age_group, coach_name, external_id, players(count)').order('age_group').order('school'),
+    db.from('districts').select('id, name, external_id, schools(name)').order('name'),
   ]);
   const configured = grassrootsConfigured();
 
@@ -23,12 +25,12 @@ export default async function GrassrootsData({ searchParams }: { searchParams: S
     <div className="col" style={{ gap: 18 }}>
       <div className="col" style={{ gap: 4 }}>
         <h1 className="title" style={{ fontSize: 28 }}>Grassroots өгөгдөл</h1>
-        <span className="muted">Сургууль, анги (баг), хүүхдийн мэдээллийг grassroots.mn-ээс татна. Энд засахгүй — Grassroots дээр засна.</span>
+        <span className="muted">Тойрог (сургуулиудтайгаа), анги (баг), хүүхдийн мэдээллийг grassroots.mn-ээс татна. Энд засахгүй — Grassroots дээр засна.</span>
       </div>
       <Flash {...msg} />
 
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))', gap: 12 }}>
-        {[['Сургууль', s.count], ['Анги (баг)', t.count], ['Хүүхэд', p.count]].map(([k, v]) => (
+        {[['Тойрог', dc.count], ['Сургууль', s.count], ['Анги (баг)', t.count], ['Хүүхэд', p.count]].map(([k, v]) => (
           <div key={String(k)} className="card col" style={{ gap: 2 }}><strong style={{ fontSize: 28 }}>{v ?? 0}</strong><span className="muted">{k}</span></div>
         ))}
       </div>
@@ -51,15 +53,31 @@ export default async function GrassrootsData({ searchParams }: { searchParams: S
 
       <div className="tablebox">
         <table className="box">
-          <thead><tr><th>Сургууль</th><th>Ангилал</th><th>Дасгалжуулагч</th><th>Хүүхэд</th><th>Эх үүсвэр</th></tr></thead>
+          <thead><tr><th>Тойрог</th><th style={{ textAlign: 'left' }}>Сургуулиуд</th><th>Эх үүсвэр</th></tr></thead>
+          <tbody>
+            {(districts.data ?? []).map((d) => (
+              <tr key={d.id}>
+                <td style={{ fontWeight: 800 }}>{d.name}</td>
+                <td style={{ textAlign: 'left', whiteSpace: 'normal' }}>{(d.schools ?? []).map((x: { name: string }) => x.name).join(', ') || '—'}</td>
+                <td>{d.external_id ? 'Grassroots' : 'Гараар'}</td>
+              </tr>
+            ))}
+            {!districts.data?.length && <tr><td colSpan={3} className="muted">Тойрог алга.</td></tr>}
+          </tbody>
+        </table>
+      </div>
+
+      <div className="tablebox">
+        <table className="box">
+          <thead><tr><th>Сургууль</th><th>Тойрог</th><th>Ангилал</th><th>Дасгалжуулагч</th><th>Хүүхэд</th><th>Эх үүсвэр</th></tr></thead>
           <tbody>
             {(teams.data ?? []).map((tm) => (
               <tr key={tm.id}>
-                <td style={{ fontWeight: 800 }}>{tm.school}</td><td>{tm.age_group}</td><td>{tm.coach_name ?? '—'}</td>
+                <td style={{ fontWeight: 800 }}>{tm.school}</td><td>{tm.district ?? '—'}</td><td>{tm.age_group}</td><td>{tm.coach_name ?? '—'}</td>
                 <td>{tm.players?.[0]?.count ?? 0}</td><td>{tm.external_id ? 'Grassroots' : 'Гараар'}</td>
               </tr>
             ))}
-            {!teams.data?.length && <tr><td colSpan={5} className="muted">Баг алга.</td></tr>}
+            {!teams.data?.length && <tr><td colSpan={6} className="muted">Баг алга.</td></tr>}
           </tbody>
         </table>
       </div>
@@ -71,12 +89,13 @@ export default async function GrassrootsData({ searchParams }: { searchParams: S
           <label className="col" style={{ gap: 6, fontWeight: 800 }}>Ангилал
             <select className="input" name="age_group" required defaultValue="U13B">{CATEGORIES.map((c) => <option key={c} value={c}>{c}</option>)}</select>
           </label>
-          <label className="col" style={{ gap: 6, fontWeight: 800 }}>Тойрог<input className="input" name="district" placeholder="Майнерс" /></label>
+          <label className="col" style={{ gap: 6, fontWeight: 800 }}>Тойрог<input className="input" name="district" required list="district-names" placeholder="Майнерс" /></label>
           <label className="col" style={{ gap: 6, fontWeight: 800 }}>Дасгалжуулагч<input className="input" name="coach_name" /></label>
         </div>
         <label className="col" style={{ gap: 6, fontWeight: 800 }}>Хүүхдүүд (мөр бүрт нэг: «7 Анар»)
           <textarea name="players" rows={8} className="input" style={{ height: 'auto', padding: 12 }} placeholder={'4 Бат-Очир\n5 Тэмүүлэн\n7 Анар'} />
         </label>
+        <datalist id="district-names">{(districts.data ?? []).map((d) => <option key={d.id} value={d.name} />)}</datalist>
         <button className="btn dark press" style={{ alignSelf: 'flex-start' }}>Баг нэмэх</button>
       </form>
     </div>

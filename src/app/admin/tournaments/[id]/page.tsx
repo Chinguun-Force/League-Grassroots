@@ -19,9 +19,13 @@ export default async function TournamentPage({ params, searchParams }: { params:
   if (!t) notFound();
 
   const cat = msg.cat && CATEGORIES.includes(msg.cat as never) ? msg.cat : 'U13B';
+  const { data: tds } = await db.from('tournament_districts').select('district_id, districts(name, schools(id, name))').eq('tournament_id', id);
+  /* eslint-disable-next-line @typescript-eslint/no-explicit-any */
+  const districts = (tds ?? []).map((x: any) => ({ name: x.districts?.name as string, schools: (x.districts?.schools ?? []) as { id: string; name: string }[] }));
+  const schoolIds = districts.flatMap((d) => d.schools.map((s) => s.id));
   const [{ data: games }, { data: teams }, { data: stats }] = await Promise.all([
-    db.from('games').select('*, home:teams!games_home_team_id_fkey(school, age_group), away:teams!games_away_team_id_fkey(school), stat:profiles(full_name)').eq('tournament_id', id).order('starts_at'),
-    db.from('teams').select('id, school, age_group, coach_name').eq('age_group', cat).order('school'),
+    db.from('games').select('*, home:teams!games_home_team_id_fkey(school, age_group), away:teams!games_away_team_id_fkey(school)').eq('tournament_id', id).order('starts_at'),
+    db.from('teams').select('id, school, age_group, coach_name').eq('age_group', cat).in('school_id', schoolIds.length ? schoolIds : ['00000000-0000-0000-0000-000000000000']).order('school'),
     db.from('profiles').select('id, full_name, active').eq('role', 'statistician').order('full_name'),
   ]);
   const activeStats = (stats ?? []).filter((s) => s.active);
@@ -31,8 +35,21 @@ export default async function TournamentPage({ params, searchParams }: { params:
       <div className="col" style={{ gap: 4 }}>
         <Link href="/admin/tournaments" className="muted" style={{ fontWeight: 700 }}>← Тэмцээнүүд</Link>
         <h1 className="title" style={{ fontSize: 28 }}>{t.name}</h1>
-        <span className="muted">{[t.district, t.venue, t.starts_on && `${t.starts_on} – ${t.ends_on ?? ''}`].filter(Boolean).join(' · ')}</span>
+        <span className="muted">{[t.venue, t.starts_on && `${t.starts_on} – ${t.ends_on ?? ''}`].filter(Boolean).join(' · ')}</span>
       </div>
+      <section className="card col" style={{ gap: 8 }}>
+        <strong>Оролцох тойрог, сургууль · {schoolIds.length}</strong>
+        {districts.map((d) => (
+          <div key={d.name} className="col" style={{ gap: 6 }}>
+            <span className="label">{d.name}</span>
+            <div className="row" style={{ flexWrap: 'wrap', gap: 6 }}>
+              {d.schools.map((s) => <span key={s.id} className="tag soon">{s.name}</span>)}
+              {!d.schools.length && <span className="muted" style={{ fontSize: 13 }}>Сургууль алга</span>}
+            </div>
+          </div>
+        ))}
+        {!districts.length && <span className="muted">Тойрог сонгоогүй тэмцээн.</span>}
+      </section>
       <Flash ok={msg.ok} err={msg.err} />
 
       <div className="tablebox">
@@ -80,7 +97,7 @@ export default async function TournamentPage({ params, searchParams }: { params:
             <Link key={c} href={`/admin/tournaments/${id}?cat=${c}`} className={`chip press ${c === cat ? 'on' : ''}`} style={{ display: 'inline-flex', alignItems: 'center' }}>{c}</Link>
           ))}
         </div>
-        <span className="muted" style={{ fontSize: 13 }}>{categoryLabel(cat)} · {teams?.length ?? 0} баг (анги)</span>
+        <span className="muted" style={{ fontSize: 13 }}>{categoryLabel(cat)} · эдгээр тойргийн {teams?.length ?? 0} баг (анги)</span>
         {(teams?.length ?? 0) < 2 ? (
           <div className="note amber">Энэ ангилалд 2-оос цөөн баг байна. <Link href="/admin/grassroots" style={{ textDecoration: 'underline' }}>Grassroots өгөгдөл</Link> хэсгээс татах эсвэл гараар нэмнэ үү.</div>
         ) : (

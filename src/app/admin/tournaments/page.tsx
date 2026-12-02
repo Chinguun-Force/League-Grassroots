@@ -8,7 +8,10 @@ type SP = Promise<{ ok?: string; err?: string }>;
 export default async function Tournaments({ searchParams }: { searchParams: SP }) {
   const msg = await searchParams;
   const db = await supabaseServer();
-  const { data: list } = await db.from('tournaments').select('*, games(count)').order('starts_on', { ascending: false });
+  const [{ data: list }, { data: districts }] = await Promise.all([
+    db.from('tournaments').select('*, games(count), tournament_districts(districts(name))').order('starts_on', { ascending: false }),
+    db.from('districts').select('id, name, schools(count)').order('name'),
+  ]);
 
   return (
     <div className="col" style={{ gap: 18 }}>
@@ -21,7 +24,7 @@ export default async function Tournaments({ searchParams }: { searchParams: SP }
             {(list ?? []).map((t) => (
               <tr key={t.id}>
                 <td><Link href={`/admin/tournaments/${t.id}`} style={{ fontWeight: 800, textDecoration: 'underline' }}>{t.name}</Link></td>
-                <td>{t.district ?? '—'}</td><td>{t.venue ?? '—'}</td>
+                <td>{(t.tournament_districts ?? []).map((x: { districts: { name: string } | null }) => x.districts?.name).filter(Boolean).join(', ') || t.district || '—'}</td><td>{t.venue ?? '—'}</td>
                 <td>{t.starts_on ?? ''}{t.ends_on ? ` – ${t.ends_on}` : ''}</td>
                 <td>{t.games?.[0]?.count ?? 0}</td>
               </tr>
@@ -35,12 +38,23 @@ export default async function Tournaments({ searchParams }: { searchParams: SP }
         <strong style={{ fontSize: 17 }}>Шинэ тэмцээн</strong>
         <label className="col" style={{ gap: 6, fontWeight: 800 }}>Нэр<input className="input" name="name" required placeholder="Өвлийн аварга 2026" /></label>
         <div className="grid2">
-          <label className="col" style={{ gap: 6, fontWeight: 800 }}>Тойрог<input className="input" name="district" placeholder="Майнерс" /></label>
-          <label className="col" style={{ gap: 6, fontWeight: 800 }}>Байршил<input className="input" name="venue" placeholder="Эрдэнэт спорт ордон" /></label>
+          <label className="col" style={{ gap: 6, fontWeight: 800, gridColumn: '1 / -1' }}>Байршил<input className="input" name="venue" placeholder="Эрдэнэт спорт ордон" /></label>
           <label className="col" style={{ gap: 6, fontWeight: 800 }}>Эхлэх<input className="input" type="date" name="starts_on" /></label>
           <label className="col" style={{ gap: 6, fontWeight: 800 }}>Дуусах<input className="input" type="date" name="ends_on" /></label>
         </div>
-        <button className="btn dark press" style={{ alignSelf: 'flex-start' }}>Тэмцээн үүсгэх</button>
+        <fieldset className="col" style={{ border: 0, padding: 0, margin: 0, gap: 8 }}>
+          <legend style={{ fontWeight: 800, marginBottom: 8 }}>Тойрог — сонгосон тойргийн бүх сургууль тэмцээнд орно</legend>
+          {!districts?.length && <div className="note amber">Тойрог алга. <Link href="/admin/grassroots" style={{ textDecoration: 'underline' }}>Grassroots өгөгдөл</Link> хэсгээс татах эсвэл гараар нэмнэ үү.</div>}
+          <div className="row" style={{ flexWrap: 'wrap', gap: 8 }}>
+            {(districts ?? []).map((d) => (
+              <label key={d.id} className="chip row" style={{ gap: 8, cursor: 'pointer', height: 44 }}>
+                <input type="checkbox" name="district_ids" value={d.id} style={{ width: 18, height: 18, accentColor: '#10294A' }} />
+                {d.name} <span className="muted" style={{ fontWeight: 700 }}>· {d.schools?.[0]?.count ?? 0} сургууль</span>
+              </label>
+            ))}
+          </div>
+        </fieldset>
+        <button className="btn dark press" style={{ alignSelf: 'flex-start' }} disabled={!districts?.length}>Тэмцээн үүсгэх</button>
       </form>
     </div>
   );
