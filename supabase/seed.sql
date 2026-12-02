@@ -14,12 +14,12 @@ begin
   insert into public.tournaments (name, district, venue, starts_on, ends_on)
   values ('Өвлийн аварга 2026', 'Майнерс', 'Эрдэнэт спорт ордон', '2026-12-12', '2026-12-14') returning id into t;
 
-  insert into public.teams (school, district, age_group, coach_name) values ('10-р сургууль', 'Майнерс', 'U13', 'Б. Батэрдэнэ') returning id into h10;
-  insert into public.teams (school, district, age_group, coach_name) values ('45-р сургууль', 'Стэпп', 'U13', 'Ганзориг') returning id into a45;
-  insert into public.teams (school, district, age_group, coach_name) values ('18-р сургууль', 'Майнерс', 'U13', 'Д. Отгонбаяр') returning id into s18;
-  insert into public.teams (school, district, age_group, coach_name) values ('3-р сургууль', 'Стэпп', 'U13', 'Энхжин') returning id into s3;
-  insert into public.teams (school, district, age_group, coach_name) values ('10-р сургууль', 'Майнерс', 'U15', 'Б. Батэрдэнэ') returning id into u15a;
-  insert into public.teams (school, district, age_group, coach_name) values ('18-р сургууль', 'Майнерс', 'U15', 'Д. Отгонбаяр') returning id into u15b;
+  insert into public.teams (school, district, age_group, coach_name) values ('10-р сургууль', 'Майнерс', 'U13B', 'Б. Батэрдэнэ') returning id into h10;
+  insert into public.teams (school, district, age_group, coach_name) values ('45-р сургууль', 'Стэпп', 'U13B', 'Ганзориг') returning id into a45;
+  insert into public.teams (school, district, age_group, coach_name) values ('18-р сургууль', 'Майнерс', 'U13B', 'Д. Отгонбаяр') returning id into s18;
+  insert into public.teams (school, district, age_group, coach_name) values ('3-р сургууль', 'Стэпп', 'U13B', 'Энхжин') returning id into s3;
+  insert into public.teams (school, district, age_group, coach_name) values ('10-р сургууль', 'Майнерс', 'U15B', 'Б. Батэрдэнэ') returning id into u15a;
+  insert into public.teams (school, district, age_group, coach_name) values ('18-р сургууль', 'Майнерс', 'U15B', 'Д. Отгонбаяр') returning id into u15b;
 
   insert into public.players (team_id, full_name, jersey, paid) values
     (h10, 'Бат-Очир', 4, true), (h10, 'Тэмүүлэн', 5, true), (h10, 'Анар', 7, true), (h10, 'Билгүүн', 8, false),
@@ -33,18 +33,18 @@ begin
 
   -- U13 14:00 — rosters from both coaches, first five are starters
   insert into public.games (tournament_id, home_team_id, away_team_id, starts_at, court, age_group, statistician_id)
-  values (t, h10, a45, '2026-12-12 14:00+08', 'Талбай 1', 'U13', stat) returning id into g1;
+  values (t, h10, a45, '2026-12-12 14:00+08', 'Талбай 1', 'U13B', stat) returning id into g1;
   insert into public.game_rosters (game_id, team_id, player_id, jersey, is_starter, source)
   select g1, p.team_id, p.id, p.jersey, row_number() over (partition by p.team_id order by p.jersey) <= 5, 'coach'
     from public.players p where p.team_id in (h10, a45);
 
   -- U9 15:30 — basic mode
   insert into public.games (tournament_id, home_team_id, away_team_id, starts_at, court, age_group, stat_mode, statistician_id)
-  values (t, s3, s18, '2026-12-12 15:30+08', 'Талбай 2', 'U9', 'basic', stat) returning id into g2;
+  values (t, s3, s18, '2026-12-12 15:30+08', 'Талбай 2', 'U9G', 'basic', stat) returning id into g2;
 
   -- U15 17:00 — 18-р coach has not sent a roster yet
   insert into public.games (tournament_id, home_team_id, away_team_id, starts_at, court, age_group, statistician_id)
-  values (t, u15a, u15b, '2026-12-12 17:00+08', 'Талбай 1', 'U15', stat) returning id into g3;
+  values (t, u15a, u15b, '2026-12-12 17:00+08', 'Талбай 1', 'U15B', stat) returning id into g3;
   insert into public.game_rosters (game_id, team_id, player_id, jersey, is_starter, source)
   select g3, p.team_id, p.id, p.jersey, row_number() over (order by p.jersey) <= 5, 'coach'
     from public.players p where p.team_id = u15a;

@@ -65,7 +65,7 @@ npm test                     # box score тест
 ### Vercel дээр гаргах
 
 1. GitHub repo-гоо Vercel-д импортлоно.
-2. Environment Variables: `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `NEXT_PUBLIC_DATA_SOURCE=supabase`.
+2. Environment Variables: `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `NEXT_PUBLIC_DATA_SOURCE=supabase`.
 3. Domains → `league.grassroots.mn` нэмнэ. grassroots.mn-ийн DNS-д `league` → `cname.vercel-dns.com` CNAME бичлэг хэрэгтэй. Үүнийг domain эзэмшигч (гүйцэтгэгч компани) хийнэ.
 
 ## Grassroots API-тай холбох

@@ -37,7 +37,8 @@ create table public.teams (
   external_id  text unique,            -- Grassroots class id
   school       text not null,          -- "10-р сургууль"
   district     text,                   -- "Майнерс"
-  age_group    text not null check (age_group in ('U7','U9','U11','U13','U15','U18')),
+  -- age group × gender: U13B = U13 boys, U13G = U13 girls
+  age_group    text not null check (age_group in ('U7B','U7G','U9B','U9G','U11B','U11G','U13B','U13G','U15B','U15G','U18B','U18G')),
   coach_name   text,
   created_at   timestamptz not null default now()
 );
@@ -62,7 +63,7 @@ create table public.games (
   away_team_id     uuid not null references public.teams (id),
   starts_at        timestamptz not null,
   court            text,
-  age_group        text not null,
+  age_group        text not null check (age_group in ('U7B','U7G','U9B','U9G','U11B','U11G','U13B','U13G','U15B','U15G','U18B','U18G')),
   -- 'full' = full box score (U11+), 'basic' = team score + who played (U7/U9)
   stat_mode        text not null default 'full' check (stat_mode in ('full', 'basic')),
   periods          int  not null default 4,
@@ -246,3 +247,14 @@ end $$;
 
 create trigger on_auth_user_created after insert on auth.users
   for each row execute function public.handle_new_user();
+
+-- Only signed-in users may call the RPCs.
+revoke execute on function public.set_game_state(uuid, text, text) from public, anon;
+revoke execute on function public.heartbeat(uuid, text) from public, anon;
+revoke execute on function public.handle_new_user() from public, anon, authenticated;
+grant execute on function public.set_game_state(uuid, text, text) to authenticated;
+grant execute on function public.heartbeat(uuid, text) to authenticated;
+revoke execute on function public.is_admin() from public, anon;
+revoke execute on function public.is_my_game(uuid) from public, anon;
+grant execute on function public.is_admin() to authenticated;
+grant execute on function public.is_my_game(uuid) to authenticated;
