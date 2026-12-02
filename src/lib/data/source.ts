@@ -1,6 +1,4 @@
-// The app talks only to this interface. Today it is backed by Supabase;
-// when the Grassroots API arrives, add an implementation in grassroots-source.ts
-// and switch NEXT_PUBLIC_DATA_SOURCE — screens do not change.
+// The statistician screens talk only to this interface (backed by the League's Supabase).
 
 import type { CorrectionRequest, Game, GameBundle, GameEvent, GameStatus, RosterEntry } from '../types';
 
@@ -23,8 +21,3 @@ export interface DataSource {
   answerRequest(requestId: string, status: 'applied' | 'rejected', answer: string): Promise<CorrectionRequest>;
 }
 
-export class NotImplementedError extends Error {
-  constructor(what: string) {
-    super(`${what}: Grassroots API холболт хараахан хийгдээгүй`);
-  }
-}

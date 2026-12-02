@@ -4,6 +4,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import { supabaseBrowser } from '../supabase/client';
 import type { CorrectionRequest, Game, GameBundle, GameEvent, GameStatus, Player, RosterEntry, Team } from '../types';
 import type { DataSource } from './source';
+import { eventFromRow } from './rows';
 
 const team = (r: any): Team => ({ id: r.id, school: r.school, district: r.district, ageGroup: r.age_group, coachName: r.coach_name });
 
@@ -32,12 +33,6 @@ const roster = (r: any): RosterEntry => ({
 const request = (r: any): CorrectionRequest => ({
   id: r.id, gameId: r.game_id, playerId: r.player_id, kind: r.kind, message: r.message, coachName: r.coach_name,
   status: r.status, answer: r.answer, createdAt: r.created_at,
-});
-
-export const eventFromRow = (r: any): GameEvent => ({
-  id: r.id, gameId: r.game_id, clientSeq: Number(r.client_seq), period: r.period, clock: r.clock, type: r.type,
-  teamId: r.team_id, playerId: r.player_id, playerInId: r.player_in_id, refId: r.ref_id,
-  statKey: r.stat_key, delta: r.delta, reason: r.reason, requestId: r.request_id,
 });
 
 const eventToRow = (e: GameEvent) => ({

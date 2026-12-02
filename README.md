@@ -1,92 +1,71 @@
-# Grassroots League — статистикчийн апп
+# Grassroots League — league.grassroots.mn
 
-**league.grassroots.mn** — тэмцээний оноо, статистикийг шууд бүртгэх апп. Утас, таблет, компьютер дээр ажиллана, заалны интернэт тасарсан ч бүртгэл үргэлжилнэ.
+Тэмцээний оноо, статистикийг бүртгэх тусдаа систем. Grassroots-ийн үндсэн системтэй API-аар холбогдоно.
 
-Бусад бүх хэрэглэгч (тойргийн админ, төв админ, дасгалжуулагч, эцэг эх) **grassroots.mn** дотроо ажиллана. Энэ апп зөвхөн статистикчид зориулагдсан.
+```
+grassroots.mn  ──(сургууль, анги, хүүхэд)──▶  League   ◀── статистикч оноо бүртгэнэ
+grassroots.mn  ◀──(хүүхэд бүрийн статистик, real-time)──  League /api/v1
+```
 
-## Юу хийдэг вэ
+- **Хоёр эрх:** **Админ** статистикчийн эрх үүсгэж, тэмцээн, тоглолт үүсгээд статистикч оноодог. **Статистикч** зөвхөн өөрт оноогдсон тоглолтын оноог бүртгэнэ.
+- **Grassroots → League:** сургууль, анги (= баг, U7B … U18G), хүүхдүүдийг Grassroots API-аас татна. API ирэх хүртэл админ багийг гараар нэмж болно.
+- **League → Grassroots:** Grassroots статистикийг League-ээс GET хийж авна, League Grassroots-ийн өгөгдлийн сан руу бичихгүй. Real-time-д SSE stream ашиглана. Дэлгэрэнгүй: [`docs/API.md`](docs/API.md).
 
-| Дэлгэц | Үйлдэл |
-|---|---|
-| Нэвтрэх | Имэйл + нууц үг (Supabase Auth) |
-| Тоглолтууд | Статистикчид оноогдсон тоглолтууд, төлөв |
-| Бүрэлдэхүүн | Дасгалжуулагчийн илгээсэн гарааны 5 (түгжээтэй). Илгээгээгүй бол статистикч өөрөө сонгоно, эсвэл сануулна |
-| Шууд бүртгэл | Тоглолтын цаг, талбай дээрх 5 / сэлгээ, солилт, 13 үйлдэл, багийн самбар, завсарлага, буцаах, үе солих. 5 алдаатай тоглогчийг заавал солиулна. Минут автоматаар тоологдоно |
-| Дууссан | Эцсийн оноо, шилдэг тоглогчид, бүтэн box score |
-| Засвар | Дасгалжуулагчийн хүсэлтийг хүлээж авах / татгалзах, гараар засах (шалтгаан заавал), засварын түүх |
+## Дэлгэцүүд
 
-U7/U9 тоглолт (`stat_mode = basic`) зөвхөн багийн оноо бүртгэнэ.
+| Хаана | Хэн | Юу |
+|---|---|---|
+| `/login` | бүгд | Имэйл + нууц үг |
+| `/admin/tournaments` | админ | Тэмцээн үүсгэх → тоглолт нэмэх (ангилал, хоёр баг, цаг, талбай, үе), статистикч оноох |
+| `/admin/statisticians` | админ | Статистикч нэмэх (түр нууц үг), нууц үг солих, түр хаах |
+| `/admin/grassroots` | админ | Grassroots-оос татах, багийг гараар нэмэх |
+| `/admin/api` | админ | Grassroots-д өгөх API-ийн товч заавар |
+| `/` | статистикч | Оноогдсон тоглолтууд |
+| `/games/[id]` | статистикч | Бүрэлдэхүүн → шууд бүртгэл (цаг, талбай/сэлгээ, солилт, 13 үйлдэл, завсарлага, 5 алдаа) → дууссан → засвар |
+
+Интернэт тасарсан ч бүртгэл үргэлжилнэ: товч бүр эхлээд төхөөрөмж дээр хадгалагдаж, сүлжээ ирэхэд илгээгдэнэ. Нэг тоглолтыг нэг л төхөөрөмж бүртгэнэ.
 
 ## Бүтэц
 
 ```
-src/
-  app/                    Next.js хуудсууд (login, тоглолтууд, /games/[id])
-  components/game/        Lineup, LiveScorer, FinalView, FixView
-  lib/types.ts            Домэйн төрлүүд
-  lib/stats/box.ts        Үйл явдлаас оноо, минут, алдааг тооцох цэвэр функц (+ тест)
-  lib/game/useGame.ts     Тоглолтын төлөв, цаг, бүртгэх
-  lib/offline/queue.ts    IndexedDB дараалал — офлайн үед хадгалж, сүлжээ ирэхэд илгээнэ
-  lib/data/source.ts      DataSource интерфейс — апп зөвхөн үүнтэй ярьдаг
-  lib/data/supabase-source.ts    Одоогийн хэрэгжүүлэлт
-  lib/data/grassroots-source.ts  Grassroots API ирэхэд энд бичнэ
-supabase/
-  migrations/0001_init.sql  Хүснэгт, RLS, функцууд
-  seed.sql                  Демо өгөгдөл (Өвлийн аварга 2026)
-public/sw.js              Офлайн app shell
+src/app/(статистикч)        page.tsx, games/[id], login
+src/app/admin/              админ хуудсууд + actions.ts (server actions)
+src/app/api/v1/             Grassroots-д зориулсан API (games, players, changes, stream)
+src/lib/stats/box.ts        Үйл явдлаас оноо/минут/алдаа тооцох цэвэр функц (+ тест)
+src/lib/league/boxscore.ts  API-ийн box score
+src/lib/grassroots/sync.ts  Grassroots-оос сургууль/анги/хүүхэд татах
+src/lib/offline/queue.ts    Офлайн дараалал (IndexedDB)
+supabase/migrations/        Хүснэгт, RLS, функцууд
+supabase/seed.sql           Демо өгөгдөл
+docs/API.md                 Grassroots-ийн хөгжүүлэгчдэд өгөх заавар
 ```
 
-### Өгөгдлийн загвар: зөвхөн нэмэгддэг үйл явдлын бүртгэл
-
-Товч бүр нь `game_events` хүснэгтэд нэг мөр болно (төхөөрөмж дээр үүсгэсэн `id`-тай). Оноо, минут, алдаа зэрэг бүгдийг энэ бүртгэлээс `computeState()` тооцоолно. Ингэснээр:
-
-- **Буцаах** нь `void` үйл явдал нэмнэ, юуг ч устгахгүй.
-- **Засвар** нь `adj` үйл явдал, шалтгаан заавал (өгөгдлийн сан шалгана).
-- Сүлжээ тасарч дахин илгээхэд давхардахгүй (`on conflict do nothing`).
-- Нэг тоглолтыг нэг л төхөөрөмж бүртгэнэ (`locked_device` + 30 секунд тутмын heartbeat).
+Өгөгдөл нь зөвхөн нэмэгддэг үйл явдлын бүртгэл (`game_events`). Буцаах үйлдэл `void`, засвар `adj` (шалтгаан заавал) гэж шинээр нэмэгдэнэ. Давтан илгээхэд давхардахгүй.
 
 ## Ажиллуулах
 
 ```bash
 npm install
-cp .env.example .env.local   # Supabase URL, key
+cp .env.example .env.local   # утгуудыг бөглөнө
 npm run dev                  # http://localhost:3000
-npm test                     # box score тест
+npm test
 ```
 
-### Supabase тохируулах
+`.env.local`:
 
-1. Supabase дээр шинэ төсөл үүсгэнэ (жишээ нь `grassroots-league`, бүс нутаг: Сөүл `ap-northeast-2`).
-2. SQL Editor дээр `supabase/migrations/0001_init.sql`-ийг ажиллуулна.
-3. Authentication → Users → **Add user**: статистикчийн имэйл, нууц үг (User Metadata: `{"full_name": "С. Сарантуяа"}`).
-4. Демо өгөгдөл хэрэгтэй бол `supabase/seed.sql`-ийг ажиллуулна. Бүх тоглолт эхний статистикчид оноогдоно.
-5. Админ болгох: `update profiles set role = 'admin' where id = '…';`
-
-### Vercel дээр гаргах
-
-1. GitHub repo-гоо Vercel-д импортлоно.
-2. Environment Variables: `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `NEXT_PUBLIC_DATA_SOURCE=supabase`.
-3. Domains → `league.grassroots.mn` нэмнэ. grassroots.mn-ийн DNS-д `league` → `cname.vercel-dns.com` CNAME бичлэг хэрэгтэй. Үүнийг domain эзэмшигч (гүйцэтгэгч компани) хийнэ.
-
-## Grassroots API-тай холбох
-
-Апп зөвхөн `DataSource` интерфейстэй ярьдаг. API ирэхэд `grassroots-source.ts`-ийг бичээд `NEXT_PUBLIC_DATA_SOURCE=grassroots` болгоход дэлгэцүүд өөрчлөгдөхгүй.
-
-Гүйцэтгэгч компаниас хэрэгтэй зүйлс:
-
-| Хэрэгцээ | Тайлбар |
+| Түлхүүр | Хаанаас |
 |---|---|
-| Нэвтрэлт | Статистикч grassroots.mn-ийн эрхээр нэвтрэх (OAuth/SSO эсвэл токен) |
-| Тэмцээн, тоглолт | Тоглолтын жагсаалт: огноо, талбай, насны ангилал, хоёр анги (баг), оноогдсон статистикч |
-| Анги → баг, хүүхэд → тоглогч | Нэр, өмсгөлийн дугаар, үзлэг өгсөн эсэх, төлбөр |
-| Бүрэлдэхүүн | Дасгалжуулагчийн илгээсэн тоглох хүүхдүүд + гарааны 5 |
-| Буцааж илгээх | Тоглолтын үйл явдал эсвэл эцсийн box score. Үүгээр эцэг эхэд мэдэгдэл явуулж, хүүхдийн картыг шинэчилнэ |
-| Хүсэлт | Дасгалжуулагчийн засварын хүсэлт → статистикч, хариу → дасгалжуулагч |
-| Сануулга | "Бүрэлдэхүүн илгээгээгүй" сануулгыг дасгалжуулагчид хүргэх |
+| `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Supabase → Project Settings → API Keys |
+| `SUPABASE_SECRET_KEY` | Мөн тэнд → Secret key. **Зөвхөн сервер дээр**, хэзээ ч олон нийтэд гаргахгүй |
+| `LEAGUE_API_KEY` | Урт санамсаргүй тэмдэгт мөр. Grassroots-ийн хөгжүүлэгчдэд өгнө |
+| `GRASSROOTS_API_URL`, `GRASSROOTS_API_KEY` | Grassroots API ирэхэд |
 
-Тэр болтол эдгээрийг `outbox` хүснэгтэд хуримтлуулна (`game_final`, `roster_reminder`, `request_answer`). Холболт хийгдсэний дараа Grassroots тэдгээрийг уншиж хүргэнэ.
+### Анхны админ
 
-## Дараагийн алхмууд
+1. Supabase → Authentication → Users → **Add user** (имэйл, нууц үг, Auto Confirm).
+2. SQL Editor: `update profiles set role = 'admin' where email = 'таны@имэйл';`
+3. `/login` → `/admin`. Үүнээс хойш статистикчдыг админ хэсгээс нэмнэ.
 
-- [ ] U7/U9: хэн тоглосныг тэмдэглэх
-- [ ] Тойргийн админы live monitor-д Supabase Realtime ашиглах
+### Vercel
+
+Environment Variables-д дээрх бүх түлхүүрийг нэмнэ. Domains → `league.grassroots.mn`. grassroots.mn-ийн DNS-д `league` CNAME → `cname.vercel-dns.com` бичлэгийг гүйцэтгэгч компани нэмнэ.

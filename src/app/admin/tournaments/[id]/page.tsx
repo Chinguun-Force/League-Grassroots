@@ -1,0 +1,120 @@
+import Link from 'next/link';
+import { notFound } from 'next/navigation';
+import { supabaseServer } from '@/lib/supabase/server';
+import { assignStatistician, createGame, deleteGame } from '../../actions';
+import { CATEGORIES, categoryLabel } from '@/lib/league/categories';
+import { Flash } from '@/components/Flash';
+
+type P = Promise<{ id: string }>;
+type SP = Promise<{ ok?: string; err?: string; cat?: string }>;
+
+const fmt = new Intl.DateTimeFormat('mn-MN', { month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'Asia/Ulaanbaatar' });
+const STATUS: Record<string, string> = { scheduled: 'Удахгүй', live: 'Явагдаж байна', final: 'Дууссан' };
+
+export default async function TournamentPage({ params, searchParams }: { params: P; searchParams: SP }) {
+  const { id } = await params;
+  const msg = await searchParams;
+  const db = await supabaseServer();
+  const { data: t } = await db.from('tournaments').select('*').eq('id', id).maybeSingle();
+  if (!t) notFound();
+
+  const cat = msg.cat && CATEGORIES.includes(msg.cat as never) ? msg.cat : 'U13B';
+  const [{ data: games }, { data: teams }, { data: stats }] = await Promise.all([
+    db.from('games').select('*, home:teams!games_home_team_id_fkey(school, age_group), away:teams!games_away_team_id_fkey(school), stat:profiles(full_name)').eq('tournament_id', id).order('starts_at'),
+    db.from('teams').select('id, school, age_group, coach_name').eq('age_group', cat).order('school'),
+    db.from('profiles').select('id, full_name, active').eq('role', 'statistician').order('full_name'),
+  ]);
+  const activeStats = (stats ?? []).filter((s) => s.active);
+
+  return (
+    <div className="col" style={{ gap: 18 }}>
+      <div className="col" style={{ gap: 4 }}>
+        <Link href="/admin/tournaments" className="muted" style={{ fontWeight: 700 }}>← Тэмцээнүүд</Link>
+        <h1 className="title" style={{ fontSize: 28 }}>{t.name}</h1>
+        <span className="muted">{[t.district, t.venue, t.starts_on && `${t.starts_on} – ${t.ends_on ?? ''}`].filter(Boolean).join(' · ')}</span>
+      </div>
+      <Flash ok={msg.ok} err={msg.err} />
+
+      <div className="tablebox">
+        <table className="box">
+          <thead><tr><th>Цаг</th><th>Ангилал</th><th>Тоглолт</th><th>Талбай</th><th>Төлөв</th><th>Статистикч</th><th></th></tr></thead>
+          <tbody>
+            {(games ?? []).map((g) => (
+              <tr key={g.id}>
+                <td>{fmt.format(new Date(g.starts_at))}</td>
+                <td>{g.age_group}</td>
+                <td style={{ fontWeight: 800 }}>{g.home?.school} – {g.away?.school}</td>
+                <td>{g.court ?? '—'}</td>
+                <td><span className={`tag ${g.status === 'live' ? 'live' : g.status === 'final' ? 'done' : 'soon'}`}>{STATUS[g.status]}</span></td>
+                <td>
+                  <form action={assignStatistician} className="row" style={{ gap: 6 }}>
+                    <input type="hidden" name="game_id" value={g.id} />
+                    <input type="hidden" name="tournament_id" value={id} />
+                    <select name="statistician_id" defaultValue={g.statistician_id ?? ''} className="input" style={{ height: 40, minWidth: 170, borderColor: g.statistician_id ? undefined : 'var(--red-line)' }} aria-label="Статистикч">
+                      <option value="">— Сонгоогүй —</option>
+                      {activeStats.map((s) => <option key={s.id} value={s.id}>{s.full_name}</option>)}
+                    </select>
+                    <button className="btn ghost small press">Хадгалах</button>
+                  </form>
+                </td>
+                <td>
+                  {g.status === 'scheduled' && (
+                    <form action={deleteGame}>
+                      <input type="hidden" name="game_id" value={g.id} />
+                      <input type="hidden" name="tournament_id" value={id} />
+                      <button className="btn small press" style={{ background: 'transparent', color: 'var(--red-ink)' }} aria-label="Тоглолт устгах">Устгах</button>
+                    </form>
+                  )}
+                </td>
+              </tr>
+            ))}
+            {!games?.length && <tr><td colSpan={7} className="muted">Тоглолт алга.</td></tr>}
+          </tbody>
+        </table>
+      </div>
+
+      <section className="card col" style={{ maxWidth: 820 }}>
+        <strong style={{ fontSize: 17 }}>Тоглолт нэмэх</strong>
+        <div className="row" style={{ flexWrap: 'wrap', gap: 6 }}>
+          {CATEGORIES.map((c) => (
+            <Link key={c} href={`/admin/tournaments/${id}?cat=${c}`} className={`chip press ${c === cat ? 'on' : ''}`} style={{ display: 'inline-flex', alignItems: 'center' }}>{c}</Link>
+          ))}
+        </div>
+        <span className="muted" style={{ fontSize: 13 }}>{categoryLabel(cat)} · {teams?.length ?? 0} баг (анги)</span>
+        {(teams?.length ?? 0) < 2 ? (
+          <div className="note amber">Энэ ангилалд 2-оос цөөн баг байна. <Link href="/admin/grassroots" style={{ textDecoration: 'underline' }}>Grassroots өгөгдөл</Link> хэсгээс татах эсвэл гараар нэмнэ үү.</div>
+        ) : (
+          <form action={createGame} className="col">
+            <input type="hidden" name="tournament_id" value={id} />
+            <div className="grid2">
+              <label className="col" style={{ gap: 6, fontWeight: 800 }}>Баг 1 (гэрийн)
+                <select name="home_team_id" className="input" required defaultValue="">
+                  <option value="" disabled>Сонгох</option>
+                  {teams!.map((tm) => <option key={tm.id} value={tm.id}>{tm.school}{tm.coach_name ? ` · ${tm.coach_name}` : ''}</option>)}
+                </select>
+              </label>
+              <label className="col" style={{ gap: 6, fontWeight: 800 }}>Баг 2
+                <select name="away_team_id" className="input" required defaultValue="">
+                  <option value="" disabled>Сонгох</option>
+                  {teams!.map((tm) => <option key={tm.id} value={tm.id}>{tm.school}{tm.coach_name ? ` · ${tm.coach_name}` : ''}</option>)}
+                </select>
+              </label>
+              <label className="col" style={{ gap: 6, fontWeight: 800 }}>Огноо<input className="input" type="date" name="date" required defaultValue={t.starts_on ?? ''} /></label>
+              <label className="col" style={{ gap: 6, fontWeight: 800 }}>Цаг<input className="input" type="time" name="time" required defaultValue="14:00" /></label>
+              <label className="col" style={{ gap: 6, fontWeight: 800 }}>Талбай<input className="input" name="court" placeholder="Талбай 1" /></label>
+              <label className="col" style={{ gap: 6, fontWeight: 800 }}>Статистикч
+                <select name="statistician_id" className="input" defaultValue="">
+                  <option value="">— Дараа оноох —</option>
+                  {activeStats.map((s) => <option key={s.id} value={s.id}>{s.full_name}</option>)}
+                </select>
+              </label>
+              <label className="col" style={{ gap: 6, fontWeight: 800 }}>Үеийн тоо<input className="input" type="number" name="periods" min={1} max={6} defaultValue={4} /></label>
+              <label className="col" style={{ gap: 6, fontWeight: 800 }}>Нэг үе (минут)<input className="input" type="number" name="period_minutes" min={2} max={12} step={0.5} defaultValue={6} /></label>
+            </div>
+            <button className="btn dark press" style={{ alignSelf: 'flex-start' }}>Тоглолт нэмэх</button>
+          </form>
+        )}
+      </section>
+    </div>
+  );
+}

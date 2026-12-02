@@ -27,10 +27,11 @@ export default function GamesPage() {
     data().listMyGames().then(setGames).catch((e) => setError(String(e.message ?? e)));
     supabaseBrowser().auth.getUser().then(async ({ data: { user } }) => {
       if (!user) return;
-      const { data: p } = await supabaseBrowser().from('profiles').select('full_name').eq('id', user.id).single();
+      const { data: p } = await supabaseBrowser().from('profiles').select('full_name, role').eq('id', user.id).single();
+      if (p?.role === 'admin') { router.replace('/admin'); return; }
       setName(p?.full_name ?? user.email ?? '');
     });
-  }, []);
+  }, [router]);
 
   async function signOut() {
     await supabaseBrowser().auth.signOut();

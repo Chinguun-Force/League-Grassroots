@@ -163,3 +163,14 @@ table.box th:first-child, table.box td:first-child { text-align: left; position:
 }
 
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+
+/* ── league admin (desktop first, stacks on phones) ── */
+.admin { display: flex; flex-wrap: wrap; min-height: 100dvh; }
+.admin-nav { flex: 1 1 220px; max-width: 260px; background: var(--navy); color: #fff; padding: 24px 14px; display: flex; flex-direction: column; gap: 4px; }
+.admin-nav a { color: #fff; font-weight: 700; padding: 12px 12px; border-radius: 12px; }
+.admin-nav a:hover { background: rgba(255, 255, 255, .1); }
+.admin-main { flex: 999 1 560px; min-width: 0; padding: 28px 32px 48px; }
+@media (max-width: 760px) {
+  .admin-nav { max-width: none; flex-direction: row; flex-wrap: wrap; padding: 12px; }
+  .admin-main { padding: 18px 14px 40px; }
+}
