@@ -28,10 +28,19 @@ export async function middleware(request: NextRequest) {
     url.pathname = '/login';
     return NextResponse.redirect(url);
   }
-  if (user && isLogin) {
-    const url = request.nextUrl.clone();
-    url.pathname = '/';
-    return NextResponse.redirect(url);
+  // Send each role to its own home before any page renders (no flash of the statistician screen for admins).
+  const path = request.nextUrl.pathname;
+  if (user && (isLogin || path === '/')) {
+    const { data: p } = await supabase.from('profiles').select('role').eq('id', user.id).maybeSingle();
+    const home = p?.role === 'admin' ? '/admin' : '/';
+    if (path !== home) {
+      const url = request.nextUrl.clone();
+      url.pathname = home;
+      url.search = '';
+      const redirect = NextResponse.redirect(url);
+      response.cookies.getAll().forEach((c) => redirect.cookies.set(c));
+      return redirect;
+    }
   }
   return response;
 }

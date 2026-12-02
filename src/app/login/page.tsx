@@ -15,13 +15,15 @@ export default function LoginPage() {
     e.preventDefault();
     setBusy(true);
     setError(null);
-    const { error } = await supabaseBrowser().auth.signInWithPassword({ email: email.trim(), password });
-    setBusy(false);
+    const db = supabaseBrowser();
+    const { data, error } = await db.auth.signInWithPassword({ email: email.trim(), password });
     if (error) {
+      setBusy(false);
       setError(error.message === 'Invalid login credentials' ? 'Имэйл эсвэл нууц үг буруу байна' : error.message);
       return;
     }
-    router.replace('/');
+    const { data: p } = await db.from('profiles').select('role').eq('id', data.user.id).maybeSingle();
+    router.replace(p?.role === 'admin' ? '/admin' : '/');
     router.refresh();
   }
 
