@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { supabaseServer } from '@/lib/supabase/server';
 import { createTournament } from '../actions';
 import { Flash } from '@/components/Flash';
+import { Submit } from '@/components/Submit';
 
 type SP = Promise<{ ok?: string; err?: string }>;
 
@@ -54,7 +55,7 @@ export default async function Tournaments({ searchParams }: { searchParams: SP }
             ))}
           </div>
         </fieldset>
-        <button className="btn dark press" style={{ alignSelf: 'flex-start' }} disabled={!districts?.length}>Тэмцээн үүсгэх</button>
+        <Submit className="btn dark press" style={{ alignSelf: 'flex-start' }} disabled={!districts?.length} pending="Үүсгэж байна…">Тэмцээн үүсгэх</Submit>
       </form>
     </div>
   );

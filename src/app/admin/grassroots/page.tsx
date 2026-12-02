@@ -6,6 +6,7 @@ import { Flash } from '@/components/Flash';
 
 type SP = Promise<{ ok?: string; err?: string }>;
 import { fmtDateTime } from '@/lib/format';
+import { Submit } from '@/components/Submit';
 const byName = (a: string, b: string) => a.localeCompare(b, 'mn', { numeric: true });
 
 export default async function GrassrootsData({ searchParams }: { searchParams: SP }) {
@@ -42,7 +43,7 @@ export default async function GrassrootsData({ searchParams }: { searchParams: S
           <span className={`tag ${configured ? 'done' : 'warn'}`}>{configured ? 'API холбогдсон' : 'API тохируулаагүй'}</span>
         </div>
         {!configured && <div className="note amber">GRASSROOTS_API_URL, GRASSROOTS_API_KEY тохируулахад идэвхжинэ. Тэр болтол доороос багийг гараар нэмж болно.</div>}
-        <form action={runSync}><button className="btn dark press" disabled={!configured}>Одоо татах</button></form>
+        <form action={runSync}><Submit className="btn dark press" disabled={!configured} pending="Татаж байна…">Одоо татах</Submit></form>
         {(runs.data ?? []).map((r) => (
           <div key={r.id} className="row between" style={{ fontSize: 13, borderTop: '1px solid var(--line)', paddingTop: 8 }}>
             <span>{fmtDateTime(r.started_at)}</span>
@@ -97,7 +98,7 @@ export default async function GrassrootsData({ searchParams }: { searchParams: S
           <textarea name="players" rows={8} className="input" style={{ height: 'auto', padding: 12 }} placeholder={'4 Бат-Очир\n5 Тэмүүлэн\n7 Анар'} />
         </label>
         <datalist id="district-names">{(districts.data ?? []).map((d) => <option key={d.id} value={d.name} />)}</datalist>
-        <button className="btn dark press" style={{ alignSelf: 'flex-start' }}>Баг нэмэх</button>
+        <Submit className="btn dark press" style={{ alignSelf: 'flex-start' }} pending="Нэмж байна…">Баг нэмэх</Submit>
       </form>
     </div>
   );

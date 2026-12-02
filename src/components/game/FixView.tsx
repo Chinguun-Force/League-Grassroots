@@ -23,6 +23,7 @@ export function FixView({ g, setView, flash }: ScreenProps) {
   const [rejecting, setRejecting] = useState<CorrectionRequest | null>(null);
   const [rejectWhy, setRejectWhy] = useState('');
   const [busy, setBusy] = useState(false);
+  const [rejectBusy, setRejectBusy] = useState(false);
 
   const cur = pid ? state.players[pid]?.[key] ?? 0 : 0;
   const bad = !pid || delta === 0 || reason.trim().length < 3 || busy;
@@ -47,12 +48,13 @@ export function FixView({ g, setView, flash }: ScreenProps) {
 
   async function reject() {
     if (!rejecting || rejectWhy.trim().length < 3) return;
+    setRejectBusy(true);
     try {
       const r = await data().answerRequest(rejecting.id, 'rejected', rejectWhy.trim());
       setReq(requests.map((x) => (x.id === r.id ? r : x)));
       flash('Татгалзаж, хариу илгээлээ', '#3C4E69');
     } catch { flash('Илгээж чадсангүй', '#B42318'); }
-    setRejecting(null); setRejectWhy('');
+    setRejecting(null); setRejectWhy(''); setRejectBusy(false);
   }
 
   return (
@@ -113,7 +115,7 @@ export function FixView({ g, setView, flash }: ScreenProps) {
       </div>
       <div className="bottombar">
         <div className="wrap col" style={{ gap: 6 }}>
-          <button className="btn primary press" disabled={bad} onClick={save}>Засвар хадгалах</button>
+          <button className="btn primary press" disabled={bad} onClick={save} aria-busy={busy || undefined}>{busy && <span className="spin-sm" aria-hidden />}{busy ? 'Хадгалж байна…' : 'Засвар хадгалах'}</button>
           <span className="muted" style={{ fontSize: 12, textAlign: 'center' }}>{bad ? 'Тоглогч, үзүүлэлт, өөрчлөлт, шалтгаан — бүгд хэрэгтэй' : 'Эцэг эхчүүд шинэчлэгдсэн тоог харна'}</span>
         </div>
       </div>
@@ -123,7 +125,7 @@ export function FixView({ g, setView, flash }: ScreenProps) {
           <div className="sheet" role="dialog" aria-modal="true" aria-label="Хүсэлт татгалзах" onClick={(e) => e.stopPropagation()}>
             <strong style={{ fontSize: 20 }}>Яагаад татгалзах вэ?</strong>
             <input className="input" autoFocus value={rejectWhy} onChange={(e) => setRejectWhy(e.target.value)} placeholder="Жишээ: Протоколтой тулгахад зөв бүртгэгдсэн" />
-            <button className="btn dark press" disabled={rejectWhy.trim().length < 3} onClick={reject}>Татгалзаж, хариу илгээх</button>
+            <button className="btn dark press" disabled={rejectWhy.trim().length < 3 || rejectBusy} onClick={reject} aria-busy={rejectBusy || undefined}>{rejectBusy && <span className="spin-sm" aria-hidden />}{rejectBusy ? 'Илгээж байна…' : 'Татгалзаж, хариу илгээх'}</button>
             <button className="btn press" style={{ background: 'transparent' }} onClick={() => setRejecting(null)}>Болих</button>
           </div>
         </div>

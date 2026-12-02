@@ -9,6 +9,7 @@ import type { Game } from '@/lib/types';
 import { Chevron, Info } from '@/components/icons';
 
 import { fmtDay, fmtTime } from '@/lib/format';
+import { GameCardsSkeleton, Skel } from '@/components/Skeleton';
 
 function StatusTag({ g }: { g: Game }) {
   if (g.status === 'live') return <span className="tag live"><span className="live-dot" />Явагдаж байна</span>;
@@ -49,6 +50,7 @@ export default function GamesPage() {
             <button onClick={signOut} className="press" style={{ background: 'none', border: 0, color: '#c9d4e5', fontWeight: 700, fontSize: 14, padding: 8 }}>Гарах</button>
           </div>
           <h1 className="title" style={{ fontSize: 22 }}>Сайн байна уу{name ? `, ${name}` : ''}</h1>
+          {!games && !error && <Skel dark w={160} h={14} />}
           {tournament && <small style={{ fontSize: 14 }}>{tournament}</small>}
         </div>
       </header>
@@ -56,7 +58,7 @@ export default function GamesPage() {
       <section className="body wrap">
         <h2 style={{ margin: '4px 0 0', fontSize: 17 }}>Танд оноогдсон тоглолтууд</h2>
         {error && <div className="note warn">{error}</div>}
-        {!games && !error && <div className="row" style={{ justifyContent: 'center', padding: 40 }}><span className="spinner" aria-label="Ачаалж байна" /></div>}
+        {!games && !error && <GameCardsSkeleton />}
         {games?.length === 0 && <div className="card muted">Одоогоор оноогдсон тоглолт алга.</div>}
         {games?.map((g) => (
           <Link key={g.id} href={`/games/${g.id}`} className={`card press up col ${g.status === 'live' ? 'hot' : ''}`} style={{ gap: 10 }}>

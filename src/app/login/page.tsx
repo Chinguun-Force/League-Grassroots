@@ -29,7 +29,7 @@ export default function LoginPage() {
 
   return (
     <main className="screen" style={{ justifyContent: 'center', padding: 20 }}>
-      <form onSubmit={submit} className="wrap up col" style={{ maxWidth: 420, gap: 16 }}>
+      <form onSubmit={submit} data-no-progress className="wrap up col" style={{ maxWidth: 420, gap: 16 }}>
         <div className="col" style={{ gap: 6, alignItems: 'center', textAlign: 'center', marginBottom: 8 }}>
           <img src="/icon.svg" alt="" width={64} height={64} style={{ borderRadius: 16 }} />
           <h1 className="title" style={{ fontSize: 24 }}>Grassroots League</h1>
@@ -44,7 +44,7 @@ export default function LoginPage() {
           <input className="input" type="password" autoComplete="current-password" required value={password} onChange={(e) => setPassword(e.target.value)} />
         </label>
         {error && <div className="note warn" role="alert">{error}</div>}
-        <button className="btn primary press" disabled={busy || !email || !password}>{busy ? 'Нэвтэрч байна…' : 'Нэвтрэх'}</button>
+        <button className="btn primary press" disabled={busy || !email || !password}>{busy && <span className="spin-sm" aria-hidden />}{busy ? 'Нэвтэрч байна…' : 'Нэвтрэх'}</button>
         <span className="muted" style={{ fontSize: 12, textAlign: 'center' }}>Эрхгүй бол тойргийн админдаа хандана уу.</span>
       </form>
     </main>

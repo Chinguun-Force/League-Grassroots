@@ -9,6 +9,7 @@ type P = Promise<{ id: string }>;
 type SP = Promise<{ ok?: string; err?: string; cat?: string }>;
 
 import { fmtDayTime } from '@/lib/format';
+import { Submit } from '@/components/Submit';
 const STATUS: Record<string, string> = { scheduled: 'Удахгүй', live: 'Явагдаж байна', final: 'Дууссан' };
 
 export default async function TournamentPage({ params, searchParams }: { params: P; searchParams: SP }) {
@@ -73,7 +74,7 @@ export default async function TournamentPage({ params, searchParams }: { params:
                       <option value="">— Сонгоогүй —</option>
                       {activeStats.map((s) => <option key={s.id} value={s.id}>{s.full_name}</option>)}
                     </select>
-                    <button className="btn ghost small press">Хадгалах</button>
+                    <Submit className="btn ghost small press" pending="Хадгалж байна…">Хадгалах</Submit>
                   </form>
                 </td>
                 <td>
@@ -81,7 +82,7 @@ export default async function TournamentPage({ params, searchParams }: { params:
                     <form action={deleteGame}>
                       <input type="hidden" name="game_id" value={g.id} />
                       <input type="hidden" name="tournament_id" value={id} />
-                      <button className="btn small press" style={{ background: 'transparent', color: 'var(--red-ink)' }} aria-label="Тоглолт устгах">Устгах</button>
+                      <Submit className="btn small press" style={{ background: 'transparent', color: 'var(--red-ink)' }} aria-label="Тоглолт устгах" pending="Устгаж байна…">Устгах</Submit>
                     </form>
                   )}
                 </td>
@@ -130,7 +131,7 @@ export default async function TournamentPage({ params, searchParams }: { params:
               <label className="col" style={{ gap: 6, fontWeight: 800 }}>Үеийн тоо<input className="input" type="number" name="periods" min={1} max={6} defaultValue={4} /></label>
               <label className="col" style={{ gap: 6, fontWeight: 800 }}>Нэг үе (минут)<input className="input" type="number" name="period_minutes" min={2} max={12} step={0.5} defaultValue={6} /></label>
             </div>
-            <button className="btn dark press" style={{ alignSelf: 'flex-start' }}>Тоглолт нэмэх</button>
+            <Submit className="btn dark press" style={{ alignSelf: 'flex-start' }} pending="Нэмж байна…">Тоглолт нэмэх</Submit>
           </form>
         )}
       </section>

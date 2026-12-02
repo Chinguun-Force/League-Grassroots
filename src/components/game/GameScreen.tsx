@@ -8,6 +8,7 @@ import { LiveScorer } from './LiveScorer';
 import { FinalView } from './FinalView';
 import { FixView } from './FixView';
 import { Back } from '../icons';
+import { GameScreenSkeleton } from '../Skeleton';
 
 export type View = 'lineup' | 'live' | 'final' | 'fix';
 
@@ -34,7 +35,7 @@ export function GameScreen({ gameId }: { gameId: string }) {
     );
   }
   if (!g.bundle || !g.state || !view) {
-    return <main className="screen" style={{ alignItems: 'center', justifyContent: 'center' }}><span className="spinner" aria-label="Ачаалж байна" /></main>;
+    return <GameScreenSkeleton />;
   }
 
   const props = { g, setView, flash };

@@ -1,7 +1,9 @@
 import type { Metadata, Viewport } from 'next';
 import { Manrope } from 'next/font/google';
 import './globals.css';
+import { Suspense } from 'react';
 import { RegisterSW } from '@/components/RegisterSW';
+import { NavProgress } from '@/components/NavProgress';
 
 const manrope = Manrope({ subsets: ['latin', 'cyrillic'], variable: '--font-manrope', display: 'swap' });
 
@@ -23,6 +25,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="mn" className={manrope.variable}>
       <body>
+        <Suspense fallback={null}><NavProgress /></Suspense>
         {children}
         <RegisterSW />
       </body>

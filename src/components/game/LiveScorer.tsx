@@ -21,6 +21,7 @@ export function LiveScorer({ g, setView, flash }: ScreenProps) {
   const [subMode, setSubMode] = useState(false);
   const [subOut, setSubOut] = useState<Sel>(null);
   const [confirm, setConfirm] = useState<'end' | null>(null);
+  const [finishing, setFinishing] = useState(false);
   const basic = game.statMode === 'basic';
   const byId = useMemo(() => Object.fromEntries(players.map((p) => [p.id, p])), [players]);
   const name = (pid?: string | null) => {
@@ -75,7 +76,7 @@ export function LiveScorer({ g, setView, flash }: ScreenProps) {
   }
 
   async function finish() {
-    setConfirm(null);
+    setFinishing(true);
     if (state.periodOpen) await g.record({ type: 'period_end', clock: clock.seconds });
     try {
       await data().setGameStatus(game.id, 'final', g.deviceId());
@@ -84,6 +85,8 @@ export function LiveScorer({ g, setView, flash }: ScreenProps) {
     } catch {
       flash('Сүлжээ ирэхэд дуусгалт илгээгдэнэ', '#3C4E69');
     }
+    setFinishing(false);
+    setConfirm(null);
     setView('final');
   }
 
@@ -266,7 +269,7 @@ export function LiveScorer({ g, setView, flash }: ScreenProps) {
               <strong style={{ textAlign: 'right' }}>{game.away.school}</strong>
             </div>
             <span className="muted" style={{ lineHeight: 1.5 }}>Дуусгасны дараа тоглосон хүүхэд бүрийн эцэг эхэд мэдэгдэл очно. Дараа засвар хийвэл шалтгаан бичиж, түүхэнд хадгалагдана.</span>
-            <button className="btn primary press" onClick={finish}>Тийм, дуусгах</button>
+            <button className="btn primary press" onClick={finish} disabled={finishing} aria-busy={finishing || undefined}>{finishing && <span className="spin-sm" aria-hidden />}{finishing ? 'Хадгалж байна…' : 'Тийм, дуусгах'}</button>
             <button className="btn press" style={{ background: 'transparent' }} onClick={() => setConfirm(null)}>Үргэлжлүүлэх</button>
           </div>
         </div>

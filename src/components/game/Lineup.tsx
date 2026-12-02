@@ -106,7 +106,7 @@ export function Lineup({ g, setView, flash }: ScreenProps) {
       </div>
       <div className="bottombar">
         <div className="wrap col" style={{ gap: 6 }}>
-          <button className="btn primary press" disabled={!ready || busy} onClick={start}>{g.state!.started ? 'Бүртгэл рүү буцах' : 'Тоглолт эхлүүлэх'}</button>
+          <button className="btn primary press" disabled={!ready || busy} onClick={start} aria-busy={busy || undefined}>{busy && <span className="spin-sm" aria-hidden />}{busy ? 'Эхлүүлж байна…' : g.state!.started ? 'Бүртгэл рүү буцах' : 'Тоглолт эхлүүлэх'}</button>
           <span className="muted" style={{ fontSize: 12, textAlign: 'center' }}>
             {ready ? 'Эхлүүлэхэд гарааны 5 талбай дээр автоматаар бөглөгдөнө.' : 'Хоёр багт гарааны 5 хэрэгтэй.'}
           </span>

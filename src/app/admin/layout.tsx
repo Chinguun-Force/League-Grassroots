@@ -2,6 +2,7 @@ import Link from 'next/link';
 import type { Metadata } from 'next';
 import { requireAdmin } from '@/lib/auth';
 import { signOut } from './actions';
+import { Submit } from '@/components/Submit';
 
 export const metadata: Metadata = { title: 'Grassroots League · Админ' };
 
@@ -15,7 +16,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
           <div className="row" style={{ gap: 8, alignItems: 'center' }}>
             <small style={{ color: '#c9d4e5' }}>Админ · {me.full_name}</small>
             <form action={signOut}>
-              <button className="press" style={{ background: 'none', border: 0, color: '#F08A4B', fontWeight: 700, fontSize: 13, padding: 0, cursor: 'pointer' }}>Гарах</button>
+              <Submit className="press" style={{ background: 'none', border: 0, color: '#F08A4B', fontWeight: 700, fontSize: 13, padding: 0, cursor: 'pointer' }} pending="Гарч байна…">Гарах</Submit>
             </form>
           </div>
         </div>

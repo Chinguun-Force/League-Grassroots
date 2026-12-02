@@ -1,6 +1,7 @@
 import { supabaseServer } from '@/lib/supabase/server';
 import { createStatistician, resetPassword, setStatisticianActive } from '../actions';
 import { Flash } from '@/components/Flash';
+import { Submit } from '@/components/Submit';
 
 type SP = Promise<{ ok?: string; err?: string }>;
 
@@ -34,14 +35,14 @@ export default async function Statisticians({ searchParams }: { searchParams: SP
                   <form action={resetPassword} className="row" style={{ gap: 6 }}>
                     <input type="hidden" name="id" value={p.id} />
                     <input className="input" name="password" type="text" minLength={8} required placeholder="Шинэ нууц үг" style={{ height: 40, width: 170 }} aria-label={`${p.full_name}-ын шинэ нууц үг`} />
-                    <button className="btn ghost small press">Солих</button>
+                    <Submit className="btn ghost small press" pending="Сольж байна…">Солих</Submit>
                   </form>
                 </td>
                 <td>
                   <form action={setStatisticianActive}>
                     <input type="hidden" name="id" value={p.id} />
                     <input type="hidden" name="active" value={p.active ? '0' : '1'} />
-                    <button className="btn small press" style={{ background: 'transparent', color: p.active ? 'var(--red-ink)' : 'var(--green-ink)' }}>{p.active ? 'Түр хаах' : 'Сэргээх'}</button>
+                    <Submit className="btn small press" style={{ background: 'transparent', color: p.active ? 'var(--red-ink)' : 'var(--green-ink)' }} pending="Хадгалж байна…">{p.active ? 'Түр хаах' : 'Сэргээх'}</Submit>
                   </form>
                 </td>
               </tr>
@@ -60,7 +61,7 @@ export default async function Statisticians({ searchParams }: { searchParams: SP
           <label className="col" style={{ gap: 6, fontWeight: 800 }}>Түр нууц үг<input className="input" name="password" type="text" minLength={8} required autoComplete="off" placeholder="8+ тэмдэгт" /></label>
         </div>
         <span className="muted" style={{ fontSize: 13 }}>Имэйл, түр нууц үгийг статистикчид өөрөө дамжуулна. Имэйлээр урилга явахгүй.</span>
-        <button className="btn dark press" style={{ alignSelf: 'flex-start' }}>Эрх үүсгэх</button>
+        <Submit className="btn dark press" style={{ alignSelf: 'flex-start' }} pending="Үүсгэж байна…">Эрх үүсгэх</Submit>
       </form>
     </div>
   );
