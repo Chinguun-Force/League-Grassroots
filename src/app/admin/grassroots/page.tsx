@@ -5,7 +5,8 @@ import { CATEGORIES } from '@/lib/league/categories';
 import { Flash } from '@/components/Flash';
 
 type SP = Promise<{ ok?: string; err?: string }>;
-const fmt = new Intl.DateTimeFormat('mn-MN', { dateStyle: 'short', timeStyle: 'short', timeZone: 'Asia/Ulaanbaatar' });
+import { fmtDateTime } from '@/lib/format';
+const byName = (a: string, b: string) => a.localeCompare(b, 'mn', { numeric: true });
 
 export default async function GrassrootsData({ searchParams }: { searchParams: SP }) {
   const msg = await searchParams;
@@ -44,7 +45,7 @@ export default async function GrassrootsData({ searchParams }: { searchParams: S
         <form action={runSync}><button className="btn dark press" disabled={!configured}>Одоо татах</button></form>
         {(runs.data ?? []).map((r) => (
           <div key={r.id} className="row between" style={{ fontSize: 13, borderTop: '1px solid var(--line)', paddingTop: 8 }}>
-            <span>{fmt.format(new Date(r.started_at))}</span>
+            <span>{fmtDateTime(r.started_at)}</span>
             <span className={`tag ${r.ok ? 'done' : 'warn'}`}>{r.ok ? `${r.schools}/${r.teams}/${r.players}` : 'Алдаа'}</span>
             <span className="muted" style={{ flex: 1, textAlign: 'right' }}>{r.message}</span>
           </div>
@@ -58,7 +59,7 @@ export default async function GrassrootsData({ searchParams }: { searchParams: S
             {(districts.data ?? []).map((d) => (
               <tr key={d.id}>
                 <td style={{ fontWeight: 800 }}>{d.name}</td>
-                <td style={{ textAlign: 'left', whiteSpace: 'normal' }}>{(d.schools ?? []).map((x: { name: string }) => x.name).join(', ') || '—'}</td>
+                <td style={{ textAlign: 'left', whiteSpace: 'normal' }}>{(d.schools ?? []).map((x: { name: string }) => x.name).sort(byName).join(', ') || '—'}</td>
                 <td>{d.external_id ? 'Grassroots' : 'Гараар'}</td>
               </tr>
             ))}
@@ -71,7 +72,7 @@ export default async function GrassrootsData({ searchParams }: { searchParams: S
         <table className="box">
           <thead><tr><th>Сургууль</th><th>Тойрог</th><th>Ангилал</th><th>Дасгалжуулагч</th><th>Хүүхэд</th><th>Эх үүсвэр</th></tr></thead>
           <tbody>
-            {(teams.data ?? []).map((tm) => (
+            {[...(teams.data ?? [])].sort((a, b) => CATEGORIES.indexOf(a.age_group) - CATEGORIES.indexOf(b.age_group) || byName(a.school, b.school)).map((tm) => (
               <tr key={tm.id}>
                 <td style={{ fontWeight: 800 }}>{tm.school}</td><td>{tm.district ?? '—'}</td><td>{tm.age_group}</td><td>{tm.coach_name ?? '—'}</td>
                 <td>{tm.players?.[0]?.count ?? 0}</td><td>{tm.external_id ? 'Grassroots' : 'Гараар'}</td>

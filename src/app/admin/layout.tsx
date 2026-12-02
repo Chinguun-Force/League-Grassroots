@@ -1,5 +1,9 @@
 import Link from 'next/link';
+import type { Metadata } from 'next';
 import { requireAdmin } from '@/lib/auth';
+import { signOut } from './actions';
+
+export const metadata: Metadata = { title: 'Grassroots League · Админ' };
 
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
   const me = await requireAdmin();
@@ -14,7 +18,9 @@ export default async function AdminLayout({ children }: { children: React.ReactN
         <Link href="/admin/statisticians">Статистикчид</Link>
         <Link href="/admin/grassroots">Grassroots өгөгдөл</Link>
         <Link href="/admin/api">API (Grassroots-д)</Link>
-        <Link href="/" style={{ marginTop: 'auto', color: '#F08A4B' }}>Статистикчийн дэлгэц →</Link>
+        <form action={signOut} style={{ marginTop: 'auto' }}>
+          <button className="press" style={{ background: 'none', border: 0, color: '#F08A4B', fontWeight: 700, fontSize: 15, padding: '12px 12px', cursor: 'pointer' }}>Гарах</button>
+        </form>
       </nav>
       <main className="admin-main">{children}</main>
     </div>

@@ -165,3 +165,10 @@ export async function addTeamManually(f: FormData) {
   revalidatePath('/admin/grassroots');
   back('/admin/grassroots', { ok: `${districtName} · ${school} ${category} — ${players.length} хүүхэдтэй баг нэмэгдлээ` });
 }
+
+// ───────────── session ─────────────
+export async function signOut() {
+  const db = await supabaseServer();
+  await db.auth.signOut();
+  redirect('/login');
+}

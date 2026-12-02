@@ -8,7 +8,7 @@ import { Flash } from '@/components/Flash';
 type P = Promise<{ id: string }>;
 type SP = Promise<{ ok?: string; err?: string; cat?: string }>;
 
-const fmt = new Intl.DateTimeFormat('mn-MN', { month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'Asia/Ulaanbaatar' });
+import { fmtDayTime } from '@/lib/format';
 const STATUS: Record<string, string> = { scheduled: 'Удахгүй', live: 'Явагдаж байна', final: 'Дууссан' };
 
 export default async function TournamentPage({ params, searchParams }: { params: P; searchParams: SP }) {
@@ -21,7 +21,8 @@ export default async function TournamentPage({ params, searchParams }: { params:
   const cat = msg.cat && CATEGORIES.includes(msg.cat as never) ? msg.cat : 'U13B';
   const { data: tds } = await db.from('tournament_districts').select('district_id, districts(name, schools(id, name))').eq('tournament_id', id);
   /* eslint-disable-next-line @typescript-eslint/no-explicit-any */
-  const districts = (tds ?? []).map((x: any) => ({ name: x.districts?.name as string, schools: (x.districts?.schools ?? []) as { id: string; name: string }[] }));
+  const districts = (tds ?? []).map((x: any) => ({ name: x.districts?.name as string, schools: ((x.districts?.schools ?? []) as { id: string; name: string }[]).sort((a, b) => a.name.localeCompare(b.name, 'mn', { numeric: true })) }))
+    .sort((a, b) => a.name.localeCompare(b.name, 'mn'));
   const schoolIds = districts.flatMap((d) => d.schools.map((s) => s.id));
   const [{ data: games }, { data: teams }, { data: stats }] = await Promise.all([
     db.from('games').select('*, home:teams!games_home_team_id_fkey(school, age_group), away:teams!games_away_team_id_fkey(school)').eq('tournament_id', id).order('starts_at'),
@@ -29,6 +30,7 @@ export default async function TournamentPage({ params, searchParams }: { params:
     db.from('profiles').select('id, full_name, active').eq('role', 'statistician').order('full_name'),
   ]);
   const activeStats = (stats ?? []).filter((s) => s.active);
+  teams?.sort((a, b) => a.school.localeCompare(b.school, 'mn', { numeric: true }));
 
   return (
     <div className="col" style={{ gap: 18 }}>
@@ -58,16 +60,16 @@ export default async function TournamentPage({ params, searchParams }: { params:
           <tbody>
             {(games ?? []).map((g) => (
               <tr key={g.id}>
-                <td>{fmt.format(new Date(g.starts_at))}</td>
+                <td>{fmtDayTime(g.starts_at)}</td>
                 <td>{g.age_group}</td>
-                <td style={{ fontWeight: 800 }}>{g.home?.school} – {g.away?.school}</td>
+                <td style={{ fontWeight: 800, lineHeight: 1.35 }}>{g.home?.school}<br /><span className="muted" style={{ fontWeight: 700 }}>– {g.away?.school}</span></td>
                 <td>{g.court ?? '—'}</td>
                 <td><span className={`tag ${g.status === 'live' ? 'live' : g.status === 'final' ? 'done' : 'soon'}`}>{STATUS[g.status]}</span></td>
                 <td>
                   <form action={assignStatistician} className="row" style={{ gap: 6 }}>
                     <input type="hidden" name="game_id" value={g.id} />
                     <input type="hidden" name="tournament_id" value={id} />
-                    <select name="statistician_id" defaultValue={g.statistician_id ?? ''} className="input" style={{ height: 40, minWidth: 170, borderColor: g.statistician_id ? undefined : 'var(--red-line)' }} aria-label="Статистикч">
+                    <select name="statistician_id" defaultValue={g.statistician_id ?? ''} className="input" style={{ height: 40, minWidth: 140, borderColor: g.statistician_id ? undefined : 'var(--red-line)' }} aria-label="Статистикч">
                       <option value="">— Сонгоогүй —</option>
                       {activeStats.map((s) => <option key={s.id} value={s.id}>{s.full_name}</option>)}
                     </select>

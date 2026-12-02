@@ -170,6 +170,9 @@ table.box th:first-child, table.box td:first-child { text-align: left; position:
 .admin-nav a { color: #fff; font-weight: 700; padding: 12px 12px; border-radius: 12px; }
 .admin-nav a:hover { background: rgba(255, 255, 255, .1); }
 .admin-main { flex: 999 1 560px; min-width: 0; padding: 28px 32px 48px; }
+@media (min-width: 761px) { .admin-nav { position: sticky; top: 0; height: 100dvh; align-self: flex-start; } }
+.admin-main table.box th, .admin-main table.box td { text-align: left; vertical-align: middle; }
+.admin-main table.box td.num, .admin-main table.box th.num { text-align: right; }
 @media (max-width: 760px) {
   .admin-nav { max-width: none; flex-direction: row; flex-wrap: wrap; padding: 12px; }
   .admin-main { padding: 18px 14px 40px; }

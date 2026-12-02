@@ -8,8 +8,7 @@ import { supabaseBrowser } from '@/lib/supabase/client';
 import type { Game } from '@/lib/types';
 import { Chevron, Info } from '@/components/icons';
 
-const timeFmt = new Intl.DateTimeFormat('mn-MN', { hour: '2-digit', minute: '2-digit', hour12: false });
-const dayFmt = new Intl.DateTimeFormat('mn-MN', { month: '2-digit', day: '2-digit' });
+import { fmtDay, fmtTime } from '@/lib/format';
 
 function StatusTag({ g }: { g: Game }) {
   if (g.status === 'live') return <span className="tag live"><span className="live-dot" />Явагдаж байна</span>;
@@ -38,7 +37,8 @@ export default function GamesPage() {
     router.replace('/login');
   }
 
-  const tournament = games?.[0]?.tournamentName;
+  const tournaments = [...new Set((games ?? []).map((g) => g.tournamentName).filter(Boolean))];
+  const tournament = tournaments.length === 1 ? tournaments[0] : null;
 
   return (
     <main className="screen">
@@ -61,14 +61,14 @@ export default function GamesPage() {
         {games?.map((g) => (
           <Link key={g.id} href={`/games/${g.id}`} className={`card press up col ${g.status === 'live' ? 'hot' : ''}`} style={{ gap: 10 }}>
             <div className="row between">
-              <span className="label">{dayFmt.format(new Date(g.startsAt))} · {timeFmt.format(new Date(g.startsAt))} · {g.court ?? ''} · {g.ageGroup}</span>
+              <span className="label">{[fmtDay(g.startsAt), fmtTime(g.startsAt), g.court, g.ageGroup].filter(Boolean).join(' · ')}</span>
               <StatusTag g={g} />
             </div>
             <div className="row between">
               <div className="col" style={{ gap: 2 }}>
                 <strong style={{ fontSize: 16 }}>{g.home.school} – {g.away.school}</strong>
                 <span className="muted" style={{ fontSize: 13 }}>
-                  {g.statMode === 'basic' ? `${g.ageGroup}: зөвхөн багийн оноо` : 'Бүх үзүүлэлт бүртгэнэ'}
+                  {!tournament && g.tournamentName ? `${g.tournamentName} · ` : ''}{g.statMode === 'basic' ? `${g.ageGroup}: зөвхөн багийн оноо` : 'Бүх үзүүлэлт бүртгэнэ'}
                 </span>
               </div>
               <Chevron />

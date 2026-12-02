@@ -40,14 +40,26 @@ export interface ApiBoxScore {
 /* eslint-disable @typescript-eslint/no-explicit-any */
 export const GAME_COLUMNS = '*, tournament:tournaments(id, name), home:teams!games_home_team_id_fkey(*), away:teams!games_away_team_id_fkey(*)';
 
+const PAGE = 1000;
+async function fetchAll(query: () => any): Promise<{ data: any[]; error: { message: string } | null }> {
+  const rows: any[] = [];
+  for (let from = 0; ; from += PAGE) {
+    const { data, error } = await query().range(from, from + PAGE - 1);
+    if (error) return { data: rows, error };
+    rows.push(...(data ?? []));
+    if (!data || data.length < PAGE) return { data: rows, error: null };
+  }
+}
+
 export async function loadBoxScores(db: SupabaseClient, games: any[]): Promise<ApiBoxScore[]> {
   if (!games.length) return [];
   const ids = games.map((g) => g.id);
   const teamIds = [...new Set(games.flatMap((g) => [g.home_team_id, g.away_team_id]))];
+  // PostgREST returns at most 1000 rows per request, so page through every table.
   const [ev, ro, pl] = await Promise.all([
-    db.from('game_events').select('*').in('game_id', ids).order('client_seq'),
-    db.from('game_rosters').select('*').in('game_id', ids),
-    db.from('players').select('id, team_id, external_id, full_name, jersey').in('team_id', teamIds),
+    fetchAll(() => db.from('game_events').select('*').in('game_id', ids).order('client_seq').order('id')),
+    fetchAll(() => db.from('game_rosters').select('*').in('game_id', ids).order('game_id').order('player_id')),
+    fetchAll(() => db.from('players').select('id, team_id, external_id, full_name, jersey').in('team_id', teamIds).order('id')),
   ]);
   for (const r of [ev, ro, pl]) if (r.error) throw new Error(r.error.message);
   const players = new Map((pl.data as any[]).map((p) => [p.id, p]));
