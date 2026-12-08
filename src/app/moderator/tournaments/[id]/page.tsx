@@ -36,7 +36,7 @@ export default async function TournamentPage({ params, searchParams }: { params:
   return (
     <div className="col" style={{ gap: 18 }}>
       <div className="col" style={{ gap: 4 }}>
-        <Link href="/admin/tournaments" className="muted" style={{ fontWeight: 700 }}>← Тэмцээнүүд</Link>
+        <Link href="/moderator/tournaments" className="muted" style={{ fontWeight: 700 }}>← Тэмцээнүүд</Link>
         <h1 className="title" style={{ fontSize: 28 }}>{t.name}</h1>
         <span className="muted">{[t.venue, t.starts_on && `${t.starts_on} – ${t.ends_on ?? ''}`].filter(Boolean).join(' · ')}</span>
       </div>
@@ -97,12 +97,12 @@ export default async function TournamentPage({ params, searchParams }: { params:
         <strong style={{ fontSize: 17 }}>Тоглолт нэмэх</strong>
         <div className="row" style={{ flexWrap: 'wrap', gap: 6 }}>
           {CATEGORIES.map((c) => (
-            <Link key={c} href={`/admin/tournaments/${id}?cat=${c}`} className={`chip press ${c === cat ? 'on' : ''}`} style={{ display: 'inline-flex', alignItems: 'center' }}>{c}</Link>
+            <Link key={c} href={`/moderator/tournaments/${id}?cat=${c}`} className={`chip press ${c === cat ? 'on' : ''}`} style={{ display: 'inline-flex', alignItems: 'center' }}>{c}</Link>
           ))}
         </div>
         <span className="muted" style={{ fontSize: 13 }}>{categoryLabel(cat)} · эдгээр тойргийн {teams?.length ?? 0} баг (анги)</span>
         {(teams?.length ?? 0) < 2 ? (
-          <div className="note amber">Энэ ангилалд 2-оос цөөн баг байна. <Link href="/admin/grassroots" style={{ textDecoration: 'underline' }}>Grassroots өгөгдөл</Link> хэсгээс татах эсвэл гараар нэмнэ үү.</div>
+          <div className="note amber">Энэ ангилалд 2-оос цөөн баг байна. <Link href="/moderator/grassroots" style={{ textDecoration: 'underline' }}>Grassroots өгөгдөл</Link> хэсгээс татах эсвэл гараар нэмнэ үү.</div>
         ) : (
           <form action={createGame} className="col">
             <input type="hidden" name="tournament_id" value={id} />

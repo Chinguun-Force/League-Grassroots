@@ -24,7 +24,7 @@ export default async function Tournaments({ searchParams }: { searchParams: SP }
           <tbody>
             {(list ?? []).map((t) => (
               <tr key={t.id}>
-                <td><Link href={`/admin/tournaments/${t.id}`} style={{ fontWeight: 800, textDecoration: 'underline' }}>{t.name}</Link></td>
+                <td><Link href={`/moderator/tournaments/${t.id}`} style={{ fontWeight: 800, textDecoration: 'underline' }}>{t.name}</Link></td>
                 <td>{(t.tournament_districts ?? []).map((x: { districts: { name: string } | null }) => x.districts?.name).filter(Boolean).join(', ') || t.district || '—'}</td><td>{t.venue ?? '—'}</td>
                 <td>{t.starts_on ?? ''}{t.ends_on ? ` – ${t.ends_on}` : ''}</td>
                 <td>{t.games?.[0]?.count ?? 0}</td>
@@ -45,7 +45,7 @@ export default async function Tournaments({ searchParams }: { searchParams: SP }
         </div>
         <fieldset className="col" style={{ border: 0, padding: 0, margin: 0, gap: 8 }}>
           <legend style={{ fontWeight: 800, marginBottom: 8 }}>Тойрог — сонгосон тойргийн бүх сургууль тэмцээнд орно</legend>
-          {!districts?.length && <div className="note amber">Тойрог алга. <Link href="/admin/grassroots" style={{ textDecoration: 'underline' }}>Grassroots өгөгдөл</Link> хэсгээс татах эсвэл гараар нэмнэ үү.</div>}
+          {!districts?.length && <div className="note amber">Тойрог алга. <Link href="/moderator/grassroots" style={{ textDecoration: 'underline' }}>Grassroots өгөгдөл</Link> хэсгээс татах эсвэл гараар нэмнэ үү.</div>}
           <div className="row" style={{ flexWrap: 'wrap', gap: 8 }}>
             {(districts ?? []).map((d) => (
               <label key={d.id} className="chip row" style={{ gap: 8, cursor: 'pointer', height: 44 }}>

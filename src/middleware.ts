@@ -28,11 +28,11 @@ export async function middleware(request: NextRequest) {
     url.pathname = '/login';
     return NextResponse.redirect(url);
   }
-  // Send each role to its own home before any page renders (no flash of the statistician screen for admins).
+  // Send each role to its own home before any page renders (no flash of the statistician screen for moderators).
   const path = request.nextUrl.pathname;
   if (user && (isLogin || path === '/')) {
     const { data: p } = await supabase.from('profiles').select('role').eq('id', user.id).maybeSingle();
-    const home = p?.role === 'admin' ? '/admin' : '/';
+    const home = p?.role === 'moderator' ? '/moderator' : '/';
     if (path !== home) {
       const url = request.nextUrl.clone();
       url.pathname = home;
@@ -46,6 +46,6 @@ export async function middleware(request: NextRequest) {
 }
 
 export const config = {
-  // skip static files, the service worker and the manifest (offline shell), and /api/v1 (API key auth)
-  matcher: ['/((?!_next/static|_next/image|favicon.ico|icon.svg|sw.js|manifest.webmanifest|api/v1|api/mock).*)'],
+  // skip static files, the service worker and the manifest (offline shell), and the mock Grassroots API
+  matcher: ['/((?!_next/static|_next/image|favicon.ico|icon.svg|sw.js|manifest.webmanifest|api/mock).*)'],
 };

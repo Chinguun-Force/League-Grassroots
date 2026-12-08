@@ -49,8 +49,8 @@ export function GameScreenSkeleton() {
   );
 }
 
-/** Admin pages: title, a few stat tiles and a table. */
-export function AdminPageSkeleton() {
+/** Moderator pages: title, a few stat tiles and a table. */
+export function ModeratorPageSkeleton() {
   return (
     <div className="col" style={{ gap: 18 }} role="status" aria-label="Ачаалж байна">
       <div className="col" style={{ gap: 8 }}><Skel w={220} h={28} /><Skel w="55%" h={13} /></div>

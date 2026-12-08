@@ -28,7 +28,7 @@ export default function GamesPage() {
     supabaseBrowser().auth.getUser().then(async ({ data: { user } }) => {
       if (!user) return;
       const { data: p } = await supabaseBrowser().from('profiles').select('full_name, role').eq('id', user.id).single();
-      if (p?.role === 'admin') { router.replace('/admin'); return; }
+      if (p?.role === 'moderator') { router.replace('/moderator'); return; }
       setName(p?.full_name ?? user.email ?? '');
     });
   }, [router]);

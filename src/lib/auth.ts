@@ -5,7 +5,7 @@ export interface Profile {
   id: string;
   full_name: string;
   email: string | null;
-  role: 'statistician' | 'admin';
+  role: 'statistician' | 'moderator';
   active: boolean;
 }
 
@@ -17,10 +17,10 @@ export async function currentProfile(): Promise<Profile | null> {
   return (data as Profile | null) ?? null;
 }
 
-/** Use at the top of every admin page and admin server action. */
-export async function requireAdmin(): Promise<Profile> {
+/** Use at the top of every moderator page and server action. */
+export async function requireModerator(): Promise<Profile> {
   const p = await currentProfile();
   if (!p) redirect('/login');
-  if (p.role !== 'admin') redirect('/');
+  if (p.role !== 'moderator') redirect('/');
   return p;
 }

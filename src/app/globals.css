@@ -164,18 +164,18 @@ table.box th:first-child, table.box td:first-child { text-align: left; position:
 
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
 
-/* ── league admin (desktop first, stacks on phones) ── */
-.admin { display: flex; flex-wrap: wrap; min-height: 100dvh; }
-.admin-nav { flex: 1 1 220px; max-width: 260px; background: var(--navy); color: #fff; padding: 24px 14px; display: flex; flex-direction: column; gap: 4px; }
-.admin-nav a { color: #fff; font-weight: 700; padding: 12px 12px; border-radius: 12px; }
-.admin-nav a:hover { background: rgba(255, 255, 255, .1); }
-.admin-main { flex: 999 1 560px; min-width: 0; padding: 28px 32px 48px; }
-@media (min-width: 761px) { .admin-nav { position: sticky; top: 0; height: 100dvh; align-self: flex-start; } }
-.admin-main table.box th, .admin-main table.box td { text-align: left; vertical-align: middle; }
-.admin-main table.box td.num, .admin-main table.box th.num { text-align: right; }
+/* ── league moderator (desktop first, stacks on phones) ── */
+.moderator { display: flex; flex-wrap: wrap; min-height: 100dvh; }
+.moderator-nav { flex: 1 1 220px; max-width: 260px; background: var(--navy); color: #fff; padding: 24px 14px; display: flex; flex-direction: column; gap: 4px; }
+.moderator-nav a { color: #fff; font-weight: 700; padding: 12px 12px; border-radius: 12px; }
+.moderator-nav a:hover { background: rgba(255, 255, 255, .1); }
+.moderator-main { flex: 999 1 560px; min-width: 0; padding: 28px 32px 48px; }
+@media (min-width: 761px) { .moderator-nav { position: sticky; top: 0; height: 100dvh; align-self: flex-start; } }
+.moderator-main table.box th, .moderator-main table.box td { text-align: left; vertical-align: middle; }
+.moderator-main table.box td.num, .moderator-main table.box th.num { text-align: right; }
 @media (max-width: 760px) {
-  .admin-nav { max-width: none; flex-direction: row; flex-wrap: wrap; padding: 12px; }
-  .admin-main { padding: 18px 14px 40px; }
+  .moderator-nav { max-width: none; flex-direction: row; flex-wrap: wrap; padding: 12px; }
+  .moderator-main { padding: 18px 14px 40px; }
 }
 
 /* ── loading feedback: skeletons, button spinners, top progress bar ── */

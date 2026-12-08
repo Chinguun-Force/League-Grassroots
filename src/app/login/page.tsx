@@ -23,7 +23,7 @@ export default function LoginPage() {
       return;
     }
     const { data: p } = await db.from('profiles').select('role').eq('id', data.user.id).maybeSingle();
-    router.replace(p?.role === 'admin' ? '/admin' : '/');
+    router.replace(p?.role === 'moderator' ? '/moderator' : '/');
     router.refresh();
   }
 
@@ -33,7 +33,7 @@ export default function LoginPage() {
         <div className="col" style={{ gap: 6, alignItems: 'center', textAlign: 'center', marginBottom: 8 }}>
           <img src="/icon.svg" alt="" width={64} height={64} style={{ borderRadius: 16 }} />
           <h1 className="title" style={{ fontSize: 24 }}>Grassroots League</h1>
-          <span className="muted" style={{ fontSize: 14 }}>Статистикч, админ нэвтрэх · league.grassroots.mn</span>
+          <span className="muted" style={{ fontSize: 14 }}>Статистикч, модератор нэвтрэх · league.grassroots.mn</span>
         </div>
         <label className="col" style={{ gap: 6, fontSize: 14, fontWeight: 800 }}>
           Имэйл
@@ -45,7 +45,7 @@ export default function LoginPage() {
         </label>
         {error && <div className="note warn" role="alert">{error}</div>}
         <button className="btn primary press" disabled={busy || !email || !password}>{busy && <span className="spin-sm" aria-hidden />}{busy ? 'Нэвтэрч байна…' : 'Нэвтрэх'}</button>
-        <span className="muted" style={{ fontSize: 12, textAlign: 'center' }}>Эрхгүй бол тойргийн админдаа хандана уу.</span>
+        <span className="muted" style={{ fontSize: 12, textAlign: 'center' }}>Эрхгүй бол тэмцээний модератортоо хандана уу.</span>
       </form>
     </main>
   );
