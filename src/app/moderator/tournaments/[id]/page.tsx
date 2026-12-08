@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { supabaseServer } from '@/lib/supabase/server';
+import { dbServer } from '@/lib/db/server';
 import { assignStatistician, createGame, deleteGame } from '../../actions';
 import { CATEGORIES, categoryLabel } from '@/lib/league/categories';
 import { Flash } from '@/components/Flash';
@@ -15,7 +15,7 @@ const STATUS: Record<string, string> = { scheduled: 'Удахгүй', live: 'Я�
 export default async function TournamentPage({ params, searchParams }: { params: P; searchParams: SP }) {
   const { id } = await params;
   const msg = await searchParams;
-  const db = await supabaseServer();
+  const db = await dbServer();
   const { data: t } = await db.from('tournaments').select('*').eq('id', id).maybeSingle();
   if (!t) notFound();
 

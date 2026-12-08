@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { supabaseServer } from '@/lib/supabase/server';
+import { dbServer } from '@/lib/db/server';
 import { createTournament } from '../actions';
 import { Flash } from '@/components/Flash';
 import { Submit } from '@/components/Submit';
@@ -8,7 +8,7 @@ type SP = Promise<{ ok?: string; err?: string }>;
 
 export default async function Tournaments({ searchParams }: { searchParams: SP }) {
   const msg = await searchParams;
-  const db = await supabaseServer();
+  const db = await dbServer();
   const [{ data: list }, { data: districts }] = await Promise.all([
     db.from('tournaments').select('*, games(count), tournament_districts(districts(name))').order('starts_on', { ascending: false }),
     db.from('districts').select('id, name, schools(count)').order('name'),

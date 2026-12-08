@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { data } from '@/lib/data';
-import { supabaseBrowser } from '@/lib/supabase/client';
+import { dbBrowser } from '@/lib/db/client';
 import type { Game } from '@/lib/types';
 import { Chevron, Info } from '@/components/icons';
 
@@ -25,16 +25,17 @@ export default function GamesPage() {
 
   useEffect(() => {
     data().listMyGames().then(setGames).catch((e) => setError(String(e.message ?? e)));
-    supabaseBrowser().auth.getUser().then(async ({ data: { user } }) => {
+    (async () => {
+      const { data: { user } } = await dbBrowser().auth.getUser();
       if (!user) return;
-      const { data: p } = await supabaseBrowser().from('profiles').select('full_name, role').eq('id', user.id).single();
+      const { data: p } = await dbBrowser().from('profiles').select('full_name, role').eq('id', user.id).single();
       if (p?.role === 'moderator') { router.replace('/moderator'); return; }
       setName(p?.full_name ?? user.email ?? '');
-    });
+    })().catch(() => { /* no database yet: the games list shows the error */ });
   }, [router]);
 
   async function signOut() {
-    await supabaseBrowser().auth.signOut();
+    try { await dbBrowser().auth.signOut(); } catch { /* no database yet */ }
     router.replace('/login');
   }
 

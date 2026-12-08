@@ -1,4 +1,4 @@
-// The statistician screens talk only to this interface (backed by the League's Supabase).
+// The statistician screens talk only to this interface (see ./index.ts for the implementation in use).
 
 import type { CorrectionRequest, Game, GameBundle, GameEvent, GameStatus, RosterEntry } from '../types';
 

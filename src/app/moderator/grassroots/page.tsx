@@ -1,4 +1,4 @@
-import { supabaseServer } from '@/lib/supabase/server';
+import { dbServer } from '@/lib/db/server';
 import { addTeamManually, runSync } from '../actions';
 import { grassrootsConfigured } from '@/lib/grassroots/sync';
 import { CATEGORIES } from '@/lib/league/categories';
@@ -11,7 +11,7 @@ const byName = (a: string, b: string) => a.localeCompare(b, 'mn', { numeric: tru
 
 export default async function GrassrootsData({ searchParams }: { searchParams: SP }) {
   const msg = await searchParams;
-  const db = await supabaseServer();
+  const db = await dbServer();
   const [dc, s, t, p, runs, teams, districts] = await Promise.all([
     db.from('districts').select('*', { count: 'exact', head: true }),
     db.from('schools').select('*', { count: 'exact', head: true }),

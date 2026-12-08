@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { supabaseBrowser } from '@/lib/supabase/client';
+import { dbBrowser } from '@/lib/db/client';
 
 export default function LoginPage() {
   const router = useRouter();
@@ -15,8 +15,16 @@ export default function LoginPage() {
     e.preventDefault();
     setBusy(true);
     setError(null);
-    const db = supabaseBrowser();
-    const { data, error } = await db.auth.signInWithPassword({ email: email.trim(), password });
+    const db = dbBrowser();
+    let res;
+    try {
+      res = await db.auth.signInWithPassword({ email: email.trim(), password });
+    } catch (e) {
+      setBusy(false);
+      setError(e instanceof Error ? e.message : String(e));
+      return;
+    }
+    const { data, error } = res;
     if (error) {
       setBusy(false);
       setError(error.message === 'Invalid login credentials' ? 'Имэйл эсвэл нууц үг буруу байна' : error.message);

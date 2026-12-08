@@ -2,6 +2,8 @@
 
 Тэмцээний оноо, статистикийг бүртгэх систем. Grassroots-ийн үндсэн системтэй холбох ажил хийгдээгүй байна: холболтыг (Grassroots-ийн DB-д шууд, эсвэл Grassroots-ийн API-аар) хөгжүүлэгч шийднэ.
 
+> **Өгөгдлийн сан холбогдоогүй.** Өмнө нь ашиглаж байсан Supabase-ийн код, migration-ууд [`archive/supabase/`](archive/supabase/README.md)-д байна. Апп одоогоор build хийгдэж нээгддэг ч өгөгдөл уншиж, нэвтэрч чадахгүй (`DbNotConnected`). Холболтыг `src/lib/db/` болон `src/lib/data/index.ts`-д хийнэ.
+
 - **Хоёр эрх:** **Модератор** (тэмцээн зохион байгуулагч) статистикчийн эрх үүсгэж, тэмцээн, тоглолт үүсгээд статистикч оноодог. **Статистикч** зөвхөн өөрт оноогдсон тоглолтын оноог бүртгэнэ.
 - **Grassroots-оос авах өгөгдөл:** тойрог (сургуулиудтайгаа), анги (= баг, U7B … U18G), хүүхэд. Одоогоор `src/lib/grassroots/sync.ts` нь `GRASSROOTS_API_URL`-аас татдаг; жинхэнэ API байхгүй үед `/api/mock/grassroots/*` туршилтын өгөгдөл өгнө.
 - **Хадгалах өгөгдөл, ERD:** [`docs/DATA_MODEL.md`](docs/DATA_MODEL.md).
@@ -26,10 +28,11 @@ src/app/                    статистикчийн хуудсууд: page.ts
 src/app/moderator/          модераторын хуудсууд + actions.ts (server actions)
 src/app/api/mock/           Grassroots API-ийн туршилтын хувилбар
 src/lib/stats/box.ts        Үйл явдлаас оноо/минут/алдаа тооцох цэвэр функц (+ тест)
+src/lib/db/                 DB client-ууд (server, browser, admin) — холбох цэг
 src/lib/data/               Статистикчийн апп-ын өгөгдлийн давхарга (DataSource)
 src/lib/grassroots/sync.ts  Grassroots-оос тойрог/сургууль/анги/хүүхэд татах
 src/lib/offline/queue.ts    Офлайн дараалал (IndexedDB)
-supabase/migrations/        Хүснэгт, RLS, функцууд
+archive/supabase/           Архивласан Supabase хувилбар (migration, client, middleware)
 docs/DATA_MODEL.md          Өгөгдлийн бүтэц, ERD
 ```
 
@@ -46,12 +49,12 @@ npm test
 
 | Түлхүүр | Хаанаас |
 |---|---|
-| `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Supabase → Project Settings → API Keys |
-| `SUPABASE_SECRET_KEY` | Мөн тэнд → Secret key. **Зөвхөн сервер дээр** |
 | `GRASSROOTS_API_URL`, `GRASSROOTS_API_KEY` | Grassroots API (туршилтад `http://localhost:3000/api/mock/grassroots`) |
+| DB-ийн түлхүүрүүд | Холболт хийхдээ нэмнэ (Supabase-ийн хувилбар: `archive/supabase/README.md`) |
 
-### Анхны модератор
+## Холболт хийхэд
 
-1. Supabase → Authentication → Users → **Add user** (имэйл, нууц үг, Auto Confirm).
-2. SQL Editor: `update profiles set role = 'moderator' where email = 'таны@имэйл';`
-3. `/login` → `/moderator`. Үүнээс хойш статистикчдыг модераторын хэсгээс нэмнэ.
+1. `src/lib/db/server.ts`, `client.ts`, `admin.ts`-д жинхэнэ client буцаана. Дуудлагууд supabase-js-ийн хэлбэрээр (`from().select().eq()`, `auth.getUser()`, `rpc()`) бичигдсэн; өөр DB бол эдгээр дуудлагыг солино.
+2. `src/lib/data/index.ts`-д `NotConnectedSource`-ийн оронд `DataSource`-ийн хэрэгжүүлэлт өгнө (жишээ: `archive/supabase/src/lib/data/supabase-source.ts`).
+3. `src/middleware.ts`-д нэвтрэлт, эрхээр чиглүүлэлтийг буцааж нэмнэ (жишээ: `archive/supabase/src/middleware.ts`).
+4. Хүснэгтүүдийг [`docs/DATA_MODEL.md`](docs/DATA_MODEL.md)-ийн дагуу үүсгэнэ, эсвэл Grassroots-ийн хүснэгттэй тааруулна.

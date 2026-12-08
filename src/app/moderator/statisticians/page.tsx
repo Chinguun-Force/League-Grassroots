@@ -1,4 +1,4 @@
-import { supabaseServer } from '@/lib/supabase/server';
+import { dbServer } from '@/lib/db/server';
 import { createStatistician, resetPassword, setStatisticianActive } from '../actions';
 import { Flash } from '@/components/Flash';
 import { Submit } from '@/components/Submit';
@@ -7,7 +7,7 @@ type SP = Promise<{ ok?: string; err?: string }>;
 
 export default async function Statisticians({ searchParams }: { searchParams: SP }) {
   const msg = await searchParams;
-  const db = await supabaseServer();
+  const db = await dbServer();
   const [{ data: people }, { data: games }] = await Promise.all([
     db.from('profiles').select('id, full_name, email, phone, active, created_at').eq('role', 'statistician').order('full_name'),
     db.from('games').select('statistician_id, status'),

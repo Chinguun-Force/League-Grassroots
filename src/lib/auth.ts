@@ -1,5 +1,6 @@
 import { redirect } from 'next/navigation';
-import { supabaseServer } from './supabase/server';
+import { dbServer } from './db/server';
+import { DbNotConnected } from './db/not-connected';
 
 export interface Profile {
   id: string;
@@ -10,7 +11,16 @@ export interface Profile {
 }
 
 export async function currentProfile(): Promise<Profile | null> {
-  const db = await supabaseServer();
+  try {
+    return await loadProfile();
+  } catch (e) {
+    if (e instanceof DbNotConnected) return null; // no database yet → pages send people to /login
+    throw e;
+  }
+}
+
+async function loadProfile(): Promise<Profile | null> {
+  const db = await dbServer();
   const { data: { user } } = await db.auth.getUser();
   if (!user) return null;
   const { data } = await db.from('profiles').select('id, full_name, email, role, active').eq('id', user.id).single();

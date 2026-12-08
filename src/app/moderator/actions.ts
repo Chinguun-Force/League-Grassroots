@@ -3,8 +3,8 @@
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { requireModerator } from '@/lib/auth';
-import { supabaseServer } from '@/lib/supabase/server';
-import { supabaseAdmin } from '@/lib/supabase/admin';
+import { dbServer } from '@/lib/db/server';
+import { dbAdmin } from '@/lib/db/admin';
 import { isCategory, statModeFor } from '@/lib/league/categories';
 import { syncFromGrassroots } from '@/lib/grassroots/sync';
 
@@ -20,7 +20,7 @@ export async function createStatistician(f: FormData) {
   const full_name = str(f, 'full_name'), email = str(f, 'email').toLowerCase(), phone = str(f, 'phone'), password = str(f, 'password');
   if (full_name.length < 2 || !email.includes('@')) back('/moderator/statisticians', { err: 'Нэр, имэйлээ шалгана уу' });
   if (password.length < 8) back('/moderator/statisticians', { err: 'Нууц үг дор хаяж 8 тэмдэгт' });
-  const { error } = await supabaseAdmin().auth.admin.createUser({
+  const { error } = await dbAdmin().auth.admin.createUser({
     email, password, email_confirm: true, user_metadata: { full_name, phone },
   });
   if (error) back('/moderator/statisticians', { err: error.message.includes('already') ? 'Энэ имэйлээр эрх аль хэдийн байна' : error.message });
@@ -31,7 +31,7 @@ export async function createStatistician(f: FormData) {
 export async function setStatisticianActive(f: FormData) {
   await requireModerator();
   const id = str(f, 'id'), active = str(f, 'active') === '1';
-  const admin = supabaseAdmin();
+  const admin = dbAdmin();
   const { error } = await admin.auth.admin.updateUserById(id, { ban_duration: active ? 'none' : '876000h' });
   if (error) back('/moderator/statisticians', { err: error.message });
   await admin.from('profiles').update({ active }).eq('id', id);
@@ -43,7 +43,7 @@ export async function resetPassword(f: FormData) {
   await requireModerator();
   const id = str(f, 'id'), password = str(f, 'password');
   if (password.length < 8) back('/moderator/statisticians', { err: 'Нууц үг дор хаяж 8 тэмдэгт' });
-  const { error } = await supabaseAdmin().auth.admin.updateUserById(id, { password });
+  const { error } = await dbAdmin().auth.admin.updateUserById(id, { password });
   if (error) back('/moderator/statisticians', { err: error.message });
   back('/moderator/statisticians', { ok: 'Нууц үг солигдлоо' });
 }
@@ -55,7 +55,7 @@ export async function createTournament(f: FormData) {
   const districtIds = f.getAll('district_ids').map(String).filter(Boolean);
   if (name.length < 3) back('/moderator/tournaments', { err: 'Тэмцээний нэр оруулна уу' });
   if (!districtIds.length) back('/moderator/tournaments', { err: 'Дор хаяж нэг тойрог сонгоно уу' });
-  const db = await supabaseServer();
+  const db = await dbServer();
   const { data: ds } = await db.from('districts').select('name').in('id', districtIds);
   const { data, error } = await db.from('tournaments').insert({
     name, district: (ds ?? []).map((d) => d.name).join(', ') || null, venue: str(f, 'venue') || null,
@@ -75,7 +75,7 @@ export async function createGame(f: FormData) {
   if (!home || !away || home === away) back(path, { err: 'Хоёр өөр баг сонгоно уу' });
   const date = str(f, 'date'), time = str(f, 'time');
   if (!date || !time) back(path, { err: 'Огноо, цагаа оруулна уу' });
-  const db = await supabaseServer();
+  const db = await dbServer();
   const { data: teams } = await db.from('teams').select('id, age_group, school:schools(district_id)').in('id', [home, away]);
   const { data: tds } = await db.from('tournament_districts').select('district_id').eq('tournament_id', tid);
   const allowed = new Set((tds ?? []).map((x) => x.district_id));
@@ -101,7 +101,7 @@ export async function createGame(f: FormData) {
 export async function assignStatistician(f: FormData) {
   await requireModerator();
   const gid = str(f, 'game_id'), tid = str(f, 'tournament_id');
-  const db = await supabaseServer();
+  const db = await dbServer();
   const { error } = await db.from('games').update({ statistician_id: str(f, 'statistician_id') || null }).eq('id', gid);
   if (error) back(`/moderator/tournaments/${tid}`, { err: error.message });
   revalidatePath(`/moderator/tournaments/${tid}`);
@@ -111,7 +111,7 @@ export async function assignStatistician(f: FormData) {
 export async function deleteGame(f: FormData) {
   await requireModerator();
   const gid = str(f, 'game_id'), tid = str(f, 'tournament_id');
-  const db = await supabaseServer();
+  const db = await dbServer();
   const { error } = await db.from('games').delete().eq('id', gid).eq('status', 'scheduled');
   if (error) back(`/moderator/tournaments/${tid}`, { err: error.message });
   revalidatePath(`/moderator/tournaments/${tid}`);
@@ -121,7 +121,7 @@ export async function deleteGame(f: FormData) {
 // ───────────── Grassroots data ─────────────
 export async function runSync() {
   await requireModerator();
-  const r = await syncFromGrassroots(supabaseAdmin());
+  const r = await syncFromGrassroots(dbAdmin());
   revalidatePath('/moderator/grassroots');
   back('/moderator/grassroots', r.ok
     ? { ok: `${r.districts} тойрог, ${r.schools} сургууль, ${r.teams} анги, ${r.players} хүүхэд татлаа. ${r.message}` }
@@ -133,7 +133,7 @@ export async function addTeamManually(f: FormData) {
   await requireModerator();
   const school = str(f, 'school'), districtName = str(f, 'district'), category = str(f, 'age_group');
   if (school.length < 2 || districtName.length < 2 || !isCategory(category)) back('/moderator/grassroots', { err: 'Тойрог, сургууль, ангиллаа оруулна уу' });
-  const db = await supabaseServer();
+  const db = await dbServer();
 
   // find or create the district and the school (manual rows have no external_id)
   let { data: dist } = await db.from('districts').select('id').eq('name', districtName).limit(1).maybeSingle();
@@ -168,7 +168,9 @@ export async function addTeamManually(f: FormData) {
 
 // ───────────── session ─────────────
 export async function signOut() {
-  const db = await supabaseServer();
-  await db.auth.signOut();
+  try {
+    const db = await dbServer();
+    await db.auth.signOut();
+  } catch { /* no database yet */ }
   redirect('/login');
 }
