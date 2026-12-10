@@ -47,5 +47,5 @@ export async function middleware(request: NextRequest) {
 
 export const config = {
   // skip static files, the service worker and the manifest (offline shell), and the mock Grassroots API
-  matcher: ['/((?!_next/static|_next/image|favicon.ico|icon.svg|sw.js|manifest.webmanifest|api/mock).*)'],
+  matcher: ['/((?!_next/static|_next/image|favicon.ico|favicon-16x16.png|favicon-32x32.png|apple-touch-icon.png|android-chrome-192x192.png|android-chrome-512x512.png|sw.js|manifest.webmanifest|api/mock).*)'],
 };
