@@ -6,6 +6,21 @@ import { mmss } from '@/lib/stats/box';
 import { Check } from '../icons';
 import type { ScreenProps } from './GameScreen';
 
+/** Box score column headers and what each one means (shown as a tooltip on hover, tap or keyboard focus). */
+const STAT_COLS: [string, string][] = [
+  ['МИН', 'Талбай дээр тоглосон хугацаа (минут:секунд)'],
+  ['ОН', 'Нийт оноо'],
+  ['2О', '2 онооны шидэлт: оносон–оролдсон'],
+  ['3О', '3 онооны шидэлт: оносон–оролдсон'],
+  ['ЧШ', 'Чөлөөт шидэлт: оносон–оролдсон'],
+  ['САМ', 'Самбар: довтолгоо + хамгаалалт'],
+  ['ДАМ', 'Оноонд хүргэсэн дамжуулалт'],
+  ['ТАС', 'Бөмбөг таслалт'],
+  ['ХАА', 'Шидэлт хаалт'],
+  ['АЛГ', 'Бөмбөг алдагдал'],
+  ['АЛД', 'Хувийн алдаа (5 алдаа = тоглолтоос гарна)'],
+];
+
 export function FinalView({ g, setView }: ScreenProps) {
   const { game, players, requests } = g.bundle!;
   const state = g.state!;
@@ -52,7 +67,7 @@ export function FinalView({ g, setView }: ScreenProps) {
             </div>
             <div className="tablebox">
               <table className="box">
-                <thead><tr><th>Тоглогч</th><th>МИН</th><th>ОН</th><th>2О</th><th>3О</th><th>ЧШ</th><th>САМ</th><th>ДАМ</th><th>ТАС</th><th>ХАА</th><th>АЛГ</th><th>АЛД</th></tr></thead>
+                <thead><tr><th>Тоглогч</th>{STAT_COLS.map(([k, tip]) => <th key={k}><abbr className="tip" data-tip={tip} tabIndex={0}>{k}<span className="sr-only"> — {tip}</span></abbr></th>)}</tr></thead>
                 <tbody>
                   {lines.filter((l) => l.teamId === teams[tab].id)
                     .sort((a, b) => (byId[a.playerId]?.jersey ?? 0) - (byId[b.playerId]?.jersey ?? 0))
