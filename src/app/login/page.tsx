@@ -39,7 +39,7 @@ export default function LoginPage() {
     <main className="screen" style={{ justifyContent: 'center', padding: 20 }}>
       <form onSubmit={submit} data-no-progress className="wrap up col" style={{ maxWidth: 420, gap: 16 }}>
         <div className="col" style={{ gap: 6, alignItems: 'center', textAlign: 'center', marginBottom: 8 }}>
-          <img src="/icon.svg" alt="" width={64} height={64} style={{ borderRadius: 16 }} />
+          <img src="/android-chrome-192x192.png" alt="" width={64} height={64} />
           <h1 className="title" style={{ fontSize: 24 }}>Grassroots League</h1>
           <span className="muted" style={{ fontSize: 14 }}>Статистикч, модератор нэвтрэх · league.grassroots.mn</span>
         </div>
