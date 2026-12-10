@@ -162,6 +162,80 @@ table.box th:first-child, table.box td:first-child { text-align: left; position:
   .bottombar .bar { max-width: 520px; margin-left: auto; }
 }
 
+/* ── tablet landscape (and any wide, landscape screen): everything on one screen, no scrolling ──
+   one-row scoreboard · both teams stacked on the left, compact · action pad fills the right column */
+@media (min-width: 900px) and (orientation: landscape) {
+  .screen.live { height: 100dvh; min-height: 0; overflow: hidden; }
+  .live > .body { flex: 1; min-height: 0; overflow: auto; }
+
+  /* scoreboard: back · meta · home  21 : 15  away · sync · clock, one row */
+  .live .score { display: grid; grid-template-columns: auto auto minmax(0, 1fr) auto minmax(0, 1fr) auto auto; align-items: center; column-gap: 14px; padding: 8px 20px; }
+  .live .score .srow, .live .score .sboard { display: contents !important; }
+  .live .score .iconbtn { grid-column: 1; width: 40px; height: 40px; }
+  .live .score .meta { grid-column: 2; flex: none !important; white-space: nowrap; }
+  .live .score .home { grid-column: 3; grid-row: 1; text-align: right; font-size: 16px !important; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .live .score .big { grid-column: 4; grid-row: 1; font-size: 34px; line-height: 1; }
+  .live .score .away { grid-column: 5; grid-row: 1; text-align: left !important; font-size: 16px !important; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .live .score .sync { grid-column: 6; grid-row: 1; }
+  .live .score .clockbtn { grid-column: 7; grid-row: 1; height: 44px; font-size: 16px; padding: 0 16px; }
+
+  /* body fills what is left between scoreboard and bottom bar */
+  .live .lbody { flex: 1; min-height: 0; overflow: auto; display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(300px, 1fr); gap: 14px; padding: 12px 16px; align-items: stretch; }
+  .live .lcol { min-height: 0; gap: 10px; }
+  .live .lcol > .note { padding: 8px 12px; }
+
+  /* team panel: header row carries the team buttons; on-court row grows; bench is one scrolling row */
+  .live .panel, .live .panel.hide { flex: 1 1 0; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: auto auto minmax(64px, 1fr) auto; align-items: center; column-gap: 10px; row-gap: 8px; padding: 10px 12px; border-radius: 18px; }
+  .live .phead { display: contents; }
+  .live .phead .pname { grid-column: 1; grid-row: 1; align-self: end; min-width: 0; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: flex; }
+  .live .phead .oncourt { display: none; }
+  .live .phead .tstat { grid-column: 1; grid-row: 2; align-self: start; margin-top: -6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 12px !important; }
+  .live .tbtns { grid-column: 2; grid-row: 1 / span 2; display: flex; gap: 6px; }
+  .live .tbtns .btn { height: 36px; font-size: 13px; padding: 0 10px; border-radius: 10px; white-space: nowrap; }
+  .live .panel > .court:not(.bench) { grid-column: 1 / -1; grid-row: 3; align-self: stretch; grid-auto-rows: 1fr; gap: 8px; }
+  .live .pc { height: auto; min-height: 64px; }
+  .live .pc .no { font-size: 22px; }
+  .live .blabel { display: none; }
+  .live .court.bench { grid-column: 1 / -1; grid-row: 4; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(96px, 1fr); grid-template-columns: none; gap: 6px; overflow-x: auto; scrollbar-width: none; }
+  .live .court.bench::-webkit-scrollbar { display: none; }
+  .live .pb { height: 44px; min-width: 0; flex-direction: row; gap: 6px; padding: 0 8px; }
+  .live .pb .no { font-size: 15px; }
+  .live .pb .nm { font-size: 12px; min-width: 0; flex: 0 1 auto; }
+  .live .pb .mt { font-size: 11px; opacity: .8; }
+
+  /* action pad: big targets that share the full column height */
+  .live .rcol { position: static; min-height: 0; display: flex; flex-direction: column; gap: 8px; }
+  .live .rcol .acts { flex: 1; min-height: 0; grid-auto-rows: minmax(48px, 1fr); gap: 8px; }
+  .live .ab { height: auto; min-height: 48px; font-size: 16px; border-radius: 14px; }
+  .live .log { gap: 4px; padding: 8px 12px; }
+  .live .log > .row:nth-of-type(n + 3) { display: none; }
+  .live .rcol > .note { padding: 8px 12px; }
+
+  /* bottom bar: part of the layout, not floating over it */
+  .live .bottombar { position: static; padding: 8px 16px calc(8px + env(safe-area-inset-bottom)); box-shadow: 0 -1px 0 var(--line); }
+  .live .bottombar .bar { max-width: none; margin-left: 0; }
+  .live .bottombar .btn { height: 48px; }
+  .live .bottombar .bar > .btn:last-child { flex: 0 1 420px !important; margin-left: auto; }
+}
+
+/* short landscape screens (≈ 600 px tall): drop the action log, keep the pad and both teams */
+@media (min-width: 900px) and (orientation: landscape) and (max-height: 700px) {
+  .live .log { display: none; }
+  .live .score { padding: 6px 16px; }
+  .live .score .big { font-size: 30px; }
+  .live .lbody { padding: 10px 14px; gap: 12px; }
+  .live .panel, .live .panel.hide { padding: 8px 10px; row-gap: 6px; }
+  .live .pc { min-height: 58px; }
+  .live .pc .mt.muted { display: none; }
+}
+
+/* big landscape screens (iPad Pro, laptops): larger type in the taller cards */
+@media (min-width: 900px) and (orientation: landscape) and (min-height: 900px) {
+  .live .pc .no { font-size: 30px; }
+  .live .pc .nm, .live .pc .mt { font-size: 14px; }
+  .live .ab { font-size: 18px; }
+}
+
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
 
 /* ── league moderator (desktop first, stacks on phones) ── */

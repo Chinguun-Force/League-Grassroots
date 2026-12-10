@@ -102,12 +102,12 @@ export function LiveScorer({ g, setView, flash }: ScreenProps) {
       .sort((a, b) => (byId[a.playerId]?.jersey ?? 0) - (byId[b.playerId]?.jersey ?? 0));
     return (
       <section key={t.id} className={`panel ${tab === ti ? '' : 'hide'}`} aria-label={t.school}>
-        <div className="row between" style={{ flexWrap: 'wrap' }}>
+        <div className="row between phead" style={{ flexWrap: 'wrap' }}>
           <span className="pname row" style={{ fontWeight: 800, color: TEAM_COLORS[ti], gap: 8 }}>
             <span className="dot" style={{ width: 10, height: 10, borderRadius: 3, background: TEAM_COLORS[ti] }} />{t.school}
           </span>
-          <span style={{ fontSize: 12, fontWeight: 800, color: 'var(--green-ink)' }}><span className="dot" style={{ background: 'var(--green)', marginRight: 6 }} />ТАЛБАЙ ДЭЭР</span>
-          <span className="muted" style={{ fontSize: 12, fontWeight: 700 }}>
+          <span className="oncourt" style={{ fontSize: 12, fontWeight: 800, color: 'var(--green-ink)' }}><span className="dot" style={{ background: 'var(--green)', marginRight: 6 }} />ТАЛБАЙ ДЭЭР</span>
+          <span className="muted tstat" style={{ fontSize: 12, fontWeight: 700 }}>
             Баг алдаа {tl.foulsThisPeriod}{tl.foulsThisPeriod >= TEAM_FOUL_BONUS ? ' · бонус' : ''} · Завсарлага {tl.timeouts}
           </span>
         </div>
@@ -136,8 +136,8 @@ export function LiveScorer({ g, setView, flash }: ScreenProps) {
             );
           })}
         </div>
-        <span className="label">СЭЛГЭЭ · {bench.length}</span>
-        <div className="court">
+        <span className="label blabel">СЭЛГЭЭ · {bench.length}</span>
+        <div className="court bench">
           {bench.map((pl) => {
             const ready = subMode && subOut?.teamId === t.id && !pl.fouledOut;
             return (
@@ -154,7 +154,7 @@ export function LiveScorer({ g, setView, flash }: ScreenProps) {
             );
           })}
         </div>
-        <div className="grid3">
+        <div className="grid3 tbtns">
           <button className="btn ghost small press" disabled={!state.periodOpen} onClick={() => tap('dr', { teamId: t.id, playerId: '' })}>Багийн самбар</button>
           <button className="btn ghost small press" onClick={async () => { g.toggleClock(false); await g.record({ type: 'timeout', teamId: t.id }); flash(`Завсарлага · ${t.school}`, '#10294A'); }}>Завсарлага</button>
           <button className={`btn small press ${subMode ? 'dark' : 'ghost'}`} onClick={toggleSub}><Swap size={16} />{subMode ? 'Дуусгах' : 'Солих'}</button>
@@ -164,11 +164,11 @@ export function LiveScorer({ g, setView, flash }: ScreenProps) {
   };
 
   return (
-    <main className="screen">
+    <main className="screen live">
       <header className="score">
-        <div className="row" style={{ gap: 10 }}>
+        <div className="row srow" style={{ gap: 10 }}>
           <button onClick={() => setView('lineup')} aria-label="Бүрэлдэхүүн" className="iconbtn dark press"><Back /></button>
-          <span style={{ flex: 1, fontSize: 13, fontWeight: 700, color: '#c9d4e5' }}>{game.ageGroup} · {game.court ?? ''}</span>
+          <span className="meta" style={{ flex: 1, fontSize: 13, fontWeight: 700, color: '#c9d4e5' }}>{game.ageGroup} · {game.court ?? ''}</span>
           <span className={`sync ${g.online ? 'ok' : 'off'}`}>{g.online ? (g.waiting ? `Илгээж байна · ${g.waiting}` : 'Хадгалсан') : `Офлайн · ${g.waiting} хүлээгдэж байна`}</span>
           <button className={`clockbtn press ${clock.running ? 'running' : ''}`} disabled={periodOver}
             aria-label={clock.running ? 'Цаг зогсоох' : 'Цаг эхлүүлэх'}
@@ -176,10 +176,10 @@ export function LiveScorer({ g, setView, flash }: ScreenProps) {
             {clock.running ? <Pause /> : <Play />}<span>{`${clock.period}-р үе · ${mmss(clock.seconds)}`}</span>
           </button>
         </div>
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr auto 1fr', alignItems: 'center', gap: 8 }}>
-          <strong style={{ fontSize: 15 }}>{game.home.school}</strong>
+        <div className="sboard" style={{ display: 'grid', gridTemplateColumns: '1fr auto 1fr', alignItems: 'center', gap: 8 }}>
+          <strong className="home" style={{ fontSize: 15 }}>{game.home.school}</strong>
           <div className="big">{state.teams[game.home.id].pts}<span>:</span>{state.teams[game.away.id].pts}</div>
-          <strong style={{ fontSize: 15, textAlign: 'right' }}>{game.away.school}</strong>
+          <strong className="away" style={{ fontSize: 15, textAlign: 'right' }}>{game.away.school}</strong>
         </div>
       </header>
 
@@ -213,7 +213,7 @@ export function LiveScorer({ g, setView, flash }: ScreenProps) {
             {teams.map(panel)}
           </div>
           <div className="rcol">
-            <span style={{ fontSize: 15, fontWeight: 800, color: sel && !subMode ? 'var(--orange-ink)' : 'var(--muted)' }}>
+            <span className="prompt" style={{ fontSize: 15, fontWeight: 800, color: sel && !subMode ? 'var(--orange-ink)' : 'var(--muted)' }}>
               {subMode ? 'Солилт хийж байна' : sel ? `${name(sel.playerId)} — юу болсон бэ?` : '1. Талбай дээрх тоглогч → 2. Үйлдэл'}
             </span>
             <div className="acts" style={{ opacity: sel && !subMode ? 1 : 0.45 }}>
