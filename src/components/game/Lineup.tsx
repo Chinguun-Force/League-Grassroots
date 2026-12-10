@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from 'react';
 import { data } from '@/lib/data';
+import { MAX_TEAM_SIZE } from '@/lib/league/categories';
 import type { RosterEntry, Team } from '@/lib/types';
 import { Star } from '../icons';
 import { TopBar, type ScreenProps } from './GameScreen';
@@ -85,6 +86,10 @@ export function Lineup({ g, setView, flash }: ScreenProps) {
                   }}>{reminded[i.team.id] ? 'Сануулга илгээсэн ✓' : 'Дасгалжуулагчид сануулах'}</button>
                 </div>
               )}
+              {i.pool.length > MAX_TEAM_SIZE && (
+                <div className="note amber">Энэ багт {i.pool.length} хүүхэд байна — нэг баг хамгийн ихдээ {MAX_TEAM_SIZE}. Модератор эсвэл Grassroots дээр шалгуулна уу.</div>
+              )}
+              <div className="lineup-list">
               {i.pool.map((pid) => {
                 const p = players.find((x) => x.id === pid);
                 if (!p) return null;
@@ -100,6 +105,7 @@ export function Lineup({ g, setView, flash }: ScreenProps) {
                   </button>
                 );
               })}
+              </div>
             </section>
           ))}
         </div>
