@@ -146,6 +146,9 @@ a { color: inherit; text-decoration: none; }
 th:nth-last-child(-n + 3) .tip::after { left: auto; right: -8px; transform: none; }
 .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
 
+/* lineup: up to 15 children per team — two columns when the card is wide enough */
+.lineup-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 6px; }
+
 /* ── tables ── */
 .tablebox { background: #fff; border-radius: 18px; overflow-x: auto; }
 table.box { border-collapse: collapse; font-size: 13px; white-space: nowrap; width: 100%; }
@@ -205,12 +208,13 @@ table.box th:first-child, table.box td:first-child { text-align: left; position:
   .live .pc { height: auto; min-height: 64px; }
   .live .pc .no { font-size: 22px; }
   .live .blabel { display: none; }
-  .live .court.bench { grid-column: 1 / -1; grid-row: 4; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(96px, 1fr); grid-template-columns: none; gap: 6px; overflow-x: auto; scrollbar-width: none; }
-  .live .court.bench::-webkit-scrollbar { display: none; }
-  .live .pb { height: 44px; min-width: 0; flex-direction: row; gap: 6px; padding: 0 8px; }
+  /* bench: up to 10 players (a team has at most 15) in rows of 5, every name visible, no scrolling */
+  .live .court.bench { grid-column: 1 / -1; grid-row: 4; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
+  .live .pb { height: 40px; min-width: 0; flex-direction: row; justify-content: flex-start; gap: 6px; padding: 0 10px; }
+  .live .pb:disabled { opacity: .55; text-decoration: line-through; }
   .live .pb .no { font-size: 15px; }
   .live .pb .nm { font-size: 12px; min-width: 0; flex: 0 1 auto; }
-  .live .pb .mt { font-size: 11px; opacity: .8; }
+  .live .pb .mt { display: none; }
 
   /* action pad: big targets that share the full column height */
   .live .rcol { position: static; min-height: 0; display: flex; flex-direction: column; gap: 8px; }

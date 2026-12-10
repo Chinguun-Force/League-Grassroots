@@ -8,7 +8,7 @@
 //   Header: Authorization: Bearer {GRASSROOTS_API_KEY}
 
 import type { SupabaseClient } from '@supabase/supabase-js';
-import { isCategory } from '../league/categories';
+import { isCategory, MAX_TEAM_SIZE } from '../league/categories';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 export const grassrootsConfigured = () => !!process.env.GRASSROOTS_API_URL;
@@ -78,8 +78,16 @@ export async function syncFromGrassroots(db: SupabaseClient): Promise<SyncResult
     }
 
     const skipped = classes.length - validClasses.length;
+    // a class should have at most MAX_TEAM_SIZE children; import them all, but say which classes are over
+    const perClass = new Map<string, number>();
+    for (const r of rows) perClass.set(r.team_id, (perClass.get(r.team_id) ?? 0) + 1);
+    const over = [...perClass.values()].filter((n) => n > MAX_TEAM_SIZE).length;
+    const notes = [
+      skipped && `${skipped} анги ангиллын кодгүй (U13B гэх мэт) тул алгассан`,
+      over && `${over} анги ${MAX_TEAM_SIZE}-аас олон хүүхэдтэй — Grassroots дээр шалгана уу`,
+    ].filter(Boolean);
     const result = { ok: true, districts: districts.length, schools: schools.length, teams: validClasses.length, players: rows.length,
-      message: skipped ? `${skipped} анги ангиллын кодгүй (U13B гэх мэт) тул алгассан` : 'Амжилттай' };
+      message: notes.length ? notes.join('. ') : 'Амжилттай' };
     if (run) await db.from('sync_runs').update({ ...result, finished_at: new Date().toISOString() }).eq('id', run.id);
     return result;
   } catch (e) {

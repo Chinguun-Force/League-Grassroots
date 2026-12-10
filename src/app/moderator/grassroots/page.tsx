@@ -1,7 +1,7 @@
 import { supabaseServer } from '@/lib/supabase/server';
 import { addTeamManually, runSync } from '../actions';
 import { grassrootsConfigured } from '@/lib/grassroots/sync';
-import { CATEGORIES } from '@/lib/league/categories';
+import { CATEGORIES, MAX_TEAM_SIZE } from '@/lib/league/categories';
 import { Flash } from '@/components/Flash';
 
 type SP = Promise<{ ok?: string; err?: string }>;
@@ -76,7 +76,7 @@ export default async function GrassrootsData({ searchParams }: { searchParams: S
             {[...(teams.data ?? [])].sort((a, b) => CATEGORIES.indexOf(a.age_group) - CATEGORIES.indexOf(b.age_group) || byName(a.school, b.school)).map((tm) => (
               <tr key={tm.id}>
                 <td style={{ fontWeight: 800 }}>{tm.school}</td><td>{tm.district ?? '—'}</td><td>{tm.age_group}</td><td>{tm.coach_name ?? '—'}</td>
-                <td>{tm.players?.[0]?.count ?? 0}</td><td>{tm.external_id ? 'Grassroots' : 'Гараар'}</td>
+                <td style={(tm.players?.[0]?.count ?? 0) > MAX_TEAM_SIZE ? { color: 'var(--red-ink)', fontWeight: 800 } : undefined}>{tm.players?.[0]?.count ?? 0}{(tm.players?.[0]?.count ?? 0) > MAX_TEAM_SIZE ? ` / ${MAX_TEAM_SIZE}` : ''}</td><td>{tm.external_id ? 'Grassroots' : 'Гараар'}</td>
               </tr>
             ))}
             {!teams.data?.length && <tr><td colSpan={6} className="muted">Баг алга.</td></tr>}

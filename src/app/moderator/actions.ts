@@ -5,7 +5,7 @@ import { redirect } from 'next/navigation';
 import { requireModerator } from '@/lib/auth';
 import { supabaseServer } from '@/lib/supabase/server';
 import { supabaseAdmin } from '@/lib/supabase/admin';
-import { isCategory, statModeFor } from '@/lib/league/categories';
+import { isCategory, MAX_TEAM_SIZE, statModeFor } from '@/lib/league/categories';
 import { syncFromGrassroots } from '@/lib/grassroots/sync';
 
 const str = (f: FormData, k: string) => String(f.get(k) ?? '').trim();
@@ -133,6 +133,8 @@ export async function addTeamManually(f: FormData) {
   await requireModerator();
   const school = str(f, 'school'), districtName = str(f, 'district'), category = str(f, 'age_group');
   if (school.length < 2 || districtName.length < 2 || !isCategory(category)) back('/moderator/grassroots', { err: 'Тойрог, сургууль, ангиллаа оруулна уу' });
+  const lines = str(f, 'players').split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+  if (lines.length > MAX_TEAM_SIZE) back('/moderator/grassroots', { err: `Нэг баг хамгийн ихдээ ${MAX_TEAM_SIZE} хүүхэдтэй байна (${lines.length} оруулсан)` });
   const db = await supabaseServer();
 
   // find or create the district and the school (manual rows have no external_id)
@@ -154,7 +156,7 @@ export async function addTeamManually(f: FormData) {
   }).select('id').single();
   if (error) back('/moderator/grassroots', { err: error.message });
   // one child per line: "7 Анар" (number optional)
-  const players = str(f, 'players').split(/\r?\n/).map((l) => l.trim()).filter(Boolean).map((l) => {
+  const players = lines.map((l) => {
     const m = l.match(/^(\d{1,2})\s+(.+)$/);
     return { team_id: team!.id, jersey: m ? Number(m[1]) : null, full_name: m ? m[2] : l };
   });
