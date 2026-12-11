@@ -210,6 +210,9 @@ table.box th:first-child, table.box td:first-child { text-align: left; position:
   .live .blabel { display: none; }
   /* bench: up to 10 players (a team has at most 15) in rows of 5, every name visible, no scrolling */
   .live .court.bench { grid-column: 1 / -1; grid-row: 4; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
+  /* 11–13 on the bench (teams of up to 18): two rows of 7 instead of three rows of 5 */
+  .live .court.bench:has(> :nth-child(11)) { grid-template-columns: repeat(7, minmax(0, 1fr)); }
+  .live .court.bench:has(> :nth-child(11)) .pb { padding: 0 6px; gap: 4px; }
   .live .pb { height: 40px; min-width: 0; flex-direction: row; justify-content: flex-start; gap: 6px; padding: 0 10px; }
   .live .pb:disabled { opacity: .55; text-decoration: line-through; }
   .live .pb .no { font-size: 15px; }

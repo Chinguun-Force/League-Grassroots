@@ -133,7 +133,7 @@ erDiagram
 |---|---|---|
 | `districts` | `external_id`, `name` | Тойрог. Тэмцээн үүсгэхэд тойрог сонгоход түүний бүх сургууль орно |
 | `schools` | `external_id`, `district_id`, `name` | Сургууль |
-| `teams` | `external_id`, `school_id`, `age_group`, `coach_name` | Анги = баг. `age_group`: `U7B, U7G, U9B, U9G, U11B, U11G, U13B, U13G, U15B, U15G, U18B, U18G` (B = хөвгүүд, G = охид) |
+| `teams` | `external_id`, `school_id`, `age_group`, `coach_name` | Анги = баг. `age_group`: `U7`, `U9`, `U11`–`U18` + `B` (хөвгүүд) / `G` (охид), жишээ нь `U13B`, `U16G`. Нэг баг хамгийн ихдээ 18 хүүхэдтэй |
 | `players` | `external_id`, `team_id`, `full_name`, `jersey`, `exam_passed`, `paid` | Хүүхэд. Статистикийг `external_id`-аар Grassroots-ийн хүүхэдтэй холбоно |
 
 ### League-ийнх
