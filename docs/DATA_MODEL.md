@@ -4,7 +4,7 @@ League-д хадгалах шаардлагатай өгөгдөл. Хүснэг
 
 - **Grassroots-оос ирдэг** (`districts`, `schools`, `teams`, `players`): League эдгээрийг засахгүй, зөвхөн уншина. `external_id` = Grassroots-ийн ID. Grassroots-ийн DB-д шууд холбогдох бол эдгээр хүснэгтийг Grassroots-ийн өөрийн хүснэгтээр орлуулна.
 - **League-ийнх** (`tournaments`, `tournament_districts`, `games`, `game_rosters`, `game_events`, `correction_requests`, `profiles`): тэмцээн, тоглолт, оноо бүртгэл.
-- **Эрх** (`profiles.role`): `moderator` — тэмцээн зохион байгуулагч (статистикч, тэмцээн, тоглолт үүсгэж, статистикч оноодог); `statistician` — зөвхөн өөрт оноогдсон тоглолтын оноог бүртгэнэ.
+- **Эрх** (`profiles.role`): `super_admin` — бүх хэрэглэгчийг үүсгэнэ; `moderator` — тэмцээн зарлаж, тоглолт үүсгэн статистикч ононо; `registrar` — тойрог, сургууль, баг, хүүхдийг бүртгэнэ; `statistician` — зөвхөн өөрт оноогдсон тоглолтын оноог бүртгэнэ.
 
 ## ERD
 
@@ -120,7 +120,7 @@ erDiagram
         uuid id PK "нэвтрэх хэрэглэгчийн ID"
         text full_name
         text email
-        text role "moderator | statistician"
+        text role "super_admin | moderator | registrar | statistician"
         bool active
     }
 ```

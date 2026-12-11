@@ -102,7 +102,7 @@ export default async function TournamentPage({ params, searchParams }: { params:
         </div>
         <span className="muted" style={{ fontSize: 13 }}>{categoryLabel(cat)} · эдгээр тойргийн {teams?.length ?? 0} баг (анги)</span>
         {(teams?.length ?? 0) < 2 ? (
-          <div className="note amber">Энэ ангилалд 2-оос цөөн баг байна. <Link href="/moderator/grassroots" style={{ textDecoration: 'underline' }}>Grassroots өгөгдөл</Link> хэсгээс татах эсвэл гараар нэмнэ үү.</div>
+          <div className="note amber">Энэ ангилалд 2-оос цөөн баг байна. <Link href="/registry" style={{ textDecoration: 'underline' }}>Сургууль, баг, тамирчид</Link> хэсэгт бүртгэлийн ажилтан нэмнэ.</div>
         ) : (
           <form action={createGame} className="col">
             <input type="hidden" name="tournament_id" value={id} />

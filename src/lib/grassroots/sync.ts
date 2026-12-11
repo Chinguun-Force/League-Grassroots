@@ -11,7 +11,11 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import { isCategory, MAX_TEAM_SIZE } from '../league/categories';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
-export const grassrootsConfigured = () => !!process.env.GRASSROOTS_API_URL;
+// The mock API is for local testing only: never import it into the production database.
+export const grassrootsConfigured = () => {
+  const url = process.env.GRASSROOTS_API_URL ?? '';
+  return !!url && !(process.env.VERCEL_ENV === 'production' && url.includes('/api/mock/'));
+};
 
 async function get(path: string): Promise<any[]> {
   const base = process.env.GRASSROOTS_API_URL!.replace(/\/$/, '');

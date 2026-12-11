@@ -5,6 +5,7 @@ import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { data } from '@/lib/data';
 import { supabaseBrowser } from '@/lib/supabase/client';
+import { homeFor } from '@/lib/roles';
 import type { Game } from '@/lib/types';
 import { Chevron, Info } from '@/components/icons';
 
@@ -28,7 +29,7 @@ export default function GamesPage() {
     supabaseBrowser().auth.getUser().then(async ({ data: { user } }) => {
       if (!user) return;
       const { data: p } = await supabaseBrowser().from('profiles').select('full_name, role').eq('id', user.id).single();
-      if (p?.role === 'moderator') { router.replace('/moderator'); return; }
+      if (p?.role && p.role !== 'statistician') { router.replace(homeFor(p.role)); return; }
       setName(p?.full_name ?? user.email ?? '');
     });
   }, [router]);

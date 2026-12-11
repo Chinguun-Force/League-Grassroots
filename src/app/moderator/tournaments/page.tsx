@@ -45,7 +45,7 @@ export default async function Tournaments({ searchParams }: { searchParams: SP }
         </div>
         <fieldset className="col" style={{ border: 0, padding: 0, margin: 0, gap: 8 }}>
           <legend style={{ fontWeight: 800, marginBottom: 8 }}>Тойрог — сонгосон тойргийн бүх сургууль тэмцээнд орно</legend>
-          {!districts?.length && <div className="note amber">Тойрог алга. <Link href="/moderator/grassroots" style={{ textDecoration: 'underline' }}>Grassroots өгөгдөл</Link> хэсгээс татах эсвэл гараар нэмнэ үү.</div>}
+          {!districts?.length && <div className="note amber">Тойрог алга. <Link href="/registry" style={{ textDecoration: 'underline' }}>Сургууль, баг, тамирчид</Link> хэсэгт бүртгэлийн ажилтан нэмнэ.</div>}
           <div className="row" style={{ flexWrap: 'wrap', gap: 8 }}>
             {(districts ?? []).map((d) => (
               <label key={d.id} className="chip row" style={{ gap: 8, cursor: 'pointer', height: 44 }}>

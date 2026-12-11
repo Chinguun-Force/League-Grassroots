@@ -4,49 +4,13 @@ import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { requireModerator } from '@/lib/auth';
 import { supabaseServer } from '@/lib/supabase/server';
-import { supabaseAdmin } from '@/lib/supabase/admin';
-import { isCategory, MAX_TEAM_SIZE, statModeFor } from '@/lib/league/categories';
-import { syncFromGrassroots } from '@/lib/grassroots/sync';
+import { isCategory, statModeFor } from '@/lib/league/categories';
 
 const str = (f: FormData, k: string) => String(f.get(k) ?? '').trim();
 const back = (path: string, msg: { ok?: string; err?: string }): never => {
   const q = new URLSearchParams(msg as Record<string, string>).toString();
   redirect(`${path}?${q}`);
 };
-
-// ───────────── statisticians ─────────────
-export async function createStatistician(f: FormData) {
-  await requireModerator();
-  const full_name = str(f, 'full_name'), email = str(f, 'email').toLowerCase(), phone = str(f, 'phone'), password = str(f, 'password');
-  if (full_name.length < 2 || !email.includes('@')) back('/moderator/statisticians', { err: 'Нэр, имэйлээ шалгана уу' });
-  if (password.length < 8) back('/moderator/statisticians', { err: 'Нууц үг дор хаяж 8 тэмдэгт' });
-  const { error } = await supabaseAdmin().auth.admin.createUser({
-    email, password, email_confirm: true, user_metadata: { full_name, phone },
-  });
-  if (error) back('/moderator/statisticians', { err: error.message.includes('already') ? 'Энэ имэйлээр эрх аль хэдийн байна' : error.message });
-  revalidatePath('/moderator/statisticians');
-  back('/moderator/statisticians', { ok: `${full_name} нэмэгдлээ. Нэвтрэх: ${email}` });
-}
-
-export async function setStatisticianActive(f: FormData) {
-  await requireModerator();
-  const id = str(f, 'id'), active = str(f, 'active') === '1';
-  const admin = supabaseAdmin();
-  const { error } = await admin.auth.admin.updateUserById(id, { ban_duration: active ? 'none' : '876000h' });
-  if (error) back('/moderator/statisticians', { err: error.message });
-  await admin.from('profiles').update({ active }).eq('id', id);
-  revalidatePath('/moderator/statisticians');
-  back('/moderator/statisticians', { ok: active ? 'Эрхийг сэргээлээ' : 'Эрхийг түр хаалаа' });
-}
-
-export async function resetPassword(f: FormData) {
-  await requireModerator();
-  const id = str(f, 'id'), password = str(f, 'password');
-  if (password.length < 8) back('/moderator/statisticians', { err: 'Нууц үг дор хаяж 8 тэмдэгт' });
-  const { error } = await supabaseAdmin().auth.admin.updateUserById(id, { password });
-  if (error) back('/moderator/statisticians', { err: error.message });
-  back('/moderator/statisticians', { ok: 'Нууц үг солигдлоо' });
-}
 
 // ───────────── tournaments & games ─────────────
 export async function createTournament(f: FormData) {
@@ -116,61 +80,4 @@ export async function deleteGame(f: FormData) {
   if (error) back(`/moderator/tournaments/${tid}`, { err: error.message });
   revalidatePath(`/moderator/tournaments/${tid}`);
   back(`/moderator/tournaments/${tid}`, { ok: 'Тоглолт устгагдлаа' });
-}
-
-// ───────────── Grassroots data ─────────────
-export async function runSync() {
-  await requireModerator();
-  const r = await syncFromGrassroots(supabaseAdmin());
-  revalidatePath('/moderator/grassroots');
-  back('/moderator/grassroots', r.ok
-    ? { ok: `${r.districts} тойрог, ${r.schools} сургууль, ${r.teams} анги, ${r.players} хүүхэд татлаа. ${r.message}` }
-    : { err: r.message });
-}
-
-/** Until the Grassroots API exists: add a team and its children by hand. */
-export async function addTeamManually(f: FormData) {
-  await requireModerator();
-  const school = str(f, 'school'), districtName = str(f, 'district'), category = str(f, 'age_group');
-  if (school.length < 2 || districtName.length < 2 || !isCategory(category)) back('/moderator/grassroots', { err: 'Тойрог, сургууль, ангиллаа оруулна уу' });
-  const lines = str(f, 'players').split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
-  if (lines.length > MAX_TEAM_SIZE) back('/moderator/grassroots', { err: `Нэг баг хамгийн ихдээ ${MAX_TEAM_SIZE} хүүхэдтэй байна (${lines.length} оруулсан)` });
-  const db = await supabaseServer();
-
-  // find or create the district and the school (manual rows have no external_id)
-  let { data: dist } = await db.from('districts').select('id').eq('name', districtName).limit(1).maybeSingle();
-  if (!dist) {
-    const r = await db.from('districts').insert({ name: districtName }).select('id').single();
-    if (r.error) back('/moderator/grassroots', { err: r.error.message });
-    dist = r.data;
-  }
-  let { data: sch } = await db.from('schools').select('id').eq('district_id', dist!.id).eq('name', school).limit(1).maybeSingle();
-  if (!sch) {
-    const r = await db.from('schools').insert({ name: school, district_id: dist!.id, district: districtName }).select('id').single();
-    if (r.error) back('/moderator/grassroots', { err: r.error.message });
-    sch = r.data;
-  }
-
-  const { data: team, error } = await db.from('teams').insert({
-    school, school_id: sch!.id, district: districtName, age_group: category, coach_name: str(f, 'coach_name') || null,
-  }).select('id').single();
-  if (error) back('/moderator/grassroots', { err: error.message });
-  // one child per line: "7 Анар" (number optional)
-  const players = lines.map((l) => {
-    const m = l.match(/^(\d{1,2})\s+(.+)$/);
-    return { team_id: team!.id, jersey: m ? Number(m[1]) : null, full_name: m ? m[2] : l };
-  });
-  if (players.length) {
-    const p = await db.from('players').insert(players);
-    if (p.error) back('/moderator/grassroots', { err: p.error.message });
-  }
-  revalidatePath('/moderator/grassroots');
-  back('/moderator/grassroots', { ok: `${districtName} · ${school} ${category} — ${players.length} хүүхэдтэй баг нэмэгдлээ` });
-}
-
-// ───────────── session ─────────────
-export async function signOut() {
-  const db = await supabaseServer();
-  await db.auth.signOut();
-  redirect('/login');
 }

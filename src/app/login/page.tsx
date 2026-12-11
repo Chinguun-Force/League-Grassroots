@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { supabaseBrowser } from '@/lib/supabase/client';
+import { homeFor } from '@/lib/roles';
 
 export default function LoginPage() {
   const router = useRouter();
@@ -23,7 +24,7 @@ export default function LoginPage() {
       return;
     }
     const { data: p } = await db.from('profiles').select('role').eq('id', data.user.id).maybeSingle();
-    router.replace(p?.role === 'moderator' ? '/moderator' : '/');
+    router.replace(homeFor(p?.role));
     router.refresh();
   }
 

@@ -1,6 +1,6 @@
 // Minimal offline shell: pages and static files are served from cache when the gym Wi-Fi drops.
 // Game data itself is kept in IndexedDB by the app (src/lib/offline/queue.ts), not here.
-const CACHE = 'league-v4';
+const CACHE = 'league-v5';
 
 self.addEventListener('install', (event) => {
   event.waitUntil(caches.open(CACHE).then((c) => c.addAll(['/', '/login', '/favicon.ico', '/android-chrome-192x192.png'])).catch(() => {}));
@@ -37,7 +37,7 @@ self.addEventListener('fetch', (event) => {
     event.respondWith(
       fetch(req).then((res) => {
         // don't store redirects (e.g. "/" → "/moderator") or moderator pages under the statistician's URLs
-        if (res.ok && !res.redirected && !url.pathname.startsWith('/moderator')) {
+        if (res.ok && !res.redirected && !/^\/(moderator|admin|registry)/.test(url.pathname)) {
           const copy = res.clone();
           caches.open(CACHE).then((c) => c.put(req, copy));
         }

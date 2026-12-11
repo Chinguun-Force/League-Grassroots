@@ -1,11 +1,12 @@
 import { redirect } from 'next/navigation';
 import { supabaseServer } from './supabase/server';
+import { homeFor, type Role } from './roles';
 
 export interface Profile {
   id: string;
   full_name: string;
   email: string | null;
-  role: 'statistician' | 'moderator';
+  role: Role;
   active: boolean;
 }
 
@@ -17,10 +18,15 @@ export async function currentProfile(): Promise<Profile | null> {
   return (data as Profile | null) ?? null;
 }
 
-/** Use at the top of every moderator page and server action. */
-export async function requireModerator(): Promise<Profile> {
+/** Top of every console page and server action. The super admin may use every console. */
+export async function requireRole(...roles: Role[]): Promise<Profile> {
   const p = await currentProfile();
   if (!p) redirect('/login');
-  if (p.role !== 'moderator') redirect('/');
+  if (!p.active) redirect('/login');
+  if (p.role !== 'super_admin' && !roles.includes(p.role)) redirect(homeFor(p.role));
   return p;
 }
+
+export const requireModerator = () => requireRole('moderator');
+export const requireRegistrar = () => requireRole('registrar');
+export const requireSuperAdmin = () => requireRole('super_admin');
