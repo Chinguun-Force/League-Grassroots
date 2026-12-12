@@ -1,7 +1,7 @@
 // Domain types shared by every data source (Supabase today, Grassroots API later).
 
 /** Age group × gender: U13B = U13 boys, U13G = U13 girls. */
-export type AgeGroup = `U${7 | 9 | 11 | 12 | 13 | 14 | 15 | 16 | 17 | 18}${'B' | 'G'}`;
+export type AgeGroup = `U${11 | 13 | 15 | 18}${'B' | 'G'}`;
 export type GameStatus = 'scheduled' | 'live' | 'final';
 export type StatMode = 'full' | 'basic';
 
