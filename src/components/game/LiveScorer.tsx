@@ -6,6 +6,7 @@ import { LABELS, MADE, FOUL_OUT, TEAM_FOUL_BONUS, lastUndoable, mmss } from '@/l
 import type { PlayType, Player, Team } from '@/lib/types';
 import { Back, Pause, Play, Swap, Undo, Warn } from '../icons';
 import type { ScreenProps } from './GameScreen';
+import { CourtFloor, POS, slotStyle } from './LiveCourt';
 
 const ORDER: PlayType[] = ['p2', 'p3', 'p1', 'm2', 'm3', 'm1', 'or', 'dr', 'as', 'st', 'bl', 'to', 'pf'];
 const TEAM_COLORS = ['#10294A', '#B4501A'];
@@ -16,7 +17,6 @@ export function LiveScorer({ g, setView, flash }: ScreenProps) {
   const { game, players } = g.bundle!;
   const state = g.state!;
   const teams: Team[] = [game.home, game.away];
-  const [tab, setTab] = useState(0);
   const [sel, setSel] = useState<Sel>(null);
   const [subMode, setSubMode] = useState(false);
   const [subOut, setSubOut] = useState<Sel>(null);
@@ -124,48 +124,42 @@ export function LiveScorer({ g, setView, flash }: ScreenProps) {
     setSubMode(true); setSel(null);
   };
 
-  const panel = (t: Team, ti: number) => {
+  const onCourtTap = (t: Team, pid: string) => {
+    const pl = state.players[pid];
+    if (subMode) setSubOut(subOut?.playerId === pid ? null : { teamId: t.id, playerId: pid });
+    else if (pl?.fouledOut) flash('5 алдаатай — эхлээд солино уу', '#B42318');
+    else setSel(sel?.playerId === pid ? null : { teamId: t.id, playerId: pid });
+  };
+
+  /** team name, fouls/timeouts and its three buttons */
+  const teamBar = (t: Team, ti: number) => {
     const tl = state.teams[t.id];
-    const bench = Object.values(state.players).filter((p) => p.teamId === t.id && !p.onCourt)
-      .sort((a, b) => (byId[a.playerId]?.jersey ?? 0) - (byId[b.playerId]?.jersey ?? 0));
     return (
-      <section key={t.id} className={`panel ${tab === ti ? '' : 'hide'}`} aria-label={t.school}>
-        <div className="row between phead" style={{ flexWrap: 'wrap' }}>
+      <div key={`bar-${t.id}`} className={`fteam ${ti ? 'away' : 'home'}`}>
+        <div className="col" style={{ gap: 1, minWidth: 0 }}>
           <span className="pname row" style={{ fontWeight: 800, color: TEAM_COLORS[ti], gap: 8 }}>
-            <span className="dot" style={{ width: 10, height: 10, borderRadius: 3, background: TEAM_COLORS[ti] }} />{t.school}
+            <span className="dot" style={{ width: 10, height: 10, borderRadius: 3, background: TEAM_COLORS[ti], flex: 'none' }} />{t.school}
           </span>
-          <span className="oncourt" style={{ fontSize: 12, fontWeight: 800, color: 'var(--green-ink)' }}><span className="dot" style={{ background: 'var(--green)', marginRight: 6 }} />ТАЛБАЙ ДЭЭР</span>
           <span className="muted tstat" style={{ fontSize: 12, fontWeight: 700 }}>
             Баг алдаа {tl.foulsThisPeriod}{tl.foulsThisPeriod >= TEAM_FOUL_BONUS ? ' · бонус' : ''} · Завсарлага {tl.timeouts}
           </span>
         </div>
-        <div className="court">
-          {tl.onCourt.map((pid) => {
-            const pl = state.players[pid];
-            const p = byId[pid];
-            const isSel = sel?.playerId === pid;
-            const isOut = subMode && subOut?.playerId === pid;
-            const cls = isOut ? 'out' : isSel ? 'sel' : pl?.fouledOut ? 'fouled' : subMode ? 'subbing' : '';
-            return (
-              <button key={pid} className={`pc press ${cls}`} aria-pressed={isSel}
-                aria-label={`${name(pid)}, ${pl?.pts ?? 0} оноо, ${pl?.pf ?? 0} алдаа`}
-                onClick={() => {
-                  if (subMode) setSubOut(isOut ? null : { teamId: t.id, playerId: pid });
-                  else if (pl?.fouledOut) flash('5 алдаатай — эхлээд солино уу', '#B42318');
-                  else setSel(isSel ? null : { teamId: t.id, playerId: pid });
-                }}>
-                <span className="no">#{p?.jersey ?? '–'}</span>
-                <span className="nm">{p?.fullName}</span>
-                <span className="mt" style={{ fontWeight: 800, color: (pl?.pf ?? 0) >= 4 ? 'var(--red)' : undefined }}>
-                  {(pl?.pf ?? 0) >= 4 ? `${pl?.pf} алдаа` : `${pl?.pts ?? 0} оноо`}
-                </span>
-                <span className="mt muted">{mmss(pl?.seconds ?? 0)}</span>
-              </button>
-            );
-          })}
+        <div className="tbtns row">
+          <button className="btn ghost small press" disabled={!state.periodOpen} onClick={() => tap('dr', { teamId: t.id, playerId: '' })}>Багийн самбар</button>
+          <button className="btn ghost small press" onClick={async () => { g.toggleClock(false); await g.record({ type: 'timeout', teamId: t.id }); flash(`Завсарлага · ${t.school}`, '#10294A'); }}>Завсарлага</button>
+          <button className={`btn small press ${subMode ? 'dark' : 'ghost'}`} onClick={toggleSub}><Swap size={16} />{subMode ? 'Дуусгах' : 'Солих'}</button>
         </div>
-        <span className="label blabel">СЭЛГЭЭ · {bench.length}</span>
-        <div className="court bench">
+      </div>
+    );
+  };
+
+  const benchFor = (t: Team, ti: number) => {
+    const bench = Object.values(state.players).filter((p) => p.teamId === t.id && !p.onCourt)
+      .sort((a, b) => (byId[a.playerId]?.jersey ?? 0) - (byId[b.playerId]?.jersey ?? 0));
+    return (
+      <div key={`bench-${t.id}`} className={`fbench ${ti ? 'away' : 'home'}`} aria-label={`${t.school} · сэлгээ`}>
+        <span className="label">СЭЛГЭЭ · {bench.length}</span>
+        <div className="chips">
           {bench.map((pl) => {
             const ready = subMode && subOut?.teamId === t.id && !pl.fouledOut;
             return (
@@ -174,22 +168,37 @@ export function LiveScorer({ g, setView, flash }: ScreenProps) {
                 onClick={() => {
                   if (ready && subOut) void swap(t.id, subOut.playerId, pl.playerId);
                   else if (!subMode) flash('Оруулах бол “Солих” дар', '#3C4E69');
+                  else flash('Эхлээд талбайгаас гарах тоглогчийг дар', '#3C4E69');
                 }}>
                 <span className="no">#{byId[pl.playerId]?.jersey ?? '–'}</span>
                 <span className="nm">{byId[pl.playerId]?.fullName}</span>
-                <span className="mt">{pl.fouledOut ? 'Гарсан' : mmss(pl.seconds)}</span>
               </button>
             );
           })}
+          {!bench.length && <span className="muted" style={{ fontSize: 12 }}>Сэлгээ алга</span>}
         </div>
-        <div className="grid3 tbtns">
-          <button className="btn ghost small press" disabled={!state.periodOpen} onClick={() => tap('dr', { teamId: t.id, playerId: '' })}>Багийн самбар</button>
-          <button className="btn ghost small press" onClick={async () => { g.toggleClock(false); await g.record({ type: 'timeout', teamId: t.id }); flash(`Завсарлага · ${t.school}`, '#10294A'); }}>Завсарлага</button>
-          <button className={`btn small press ${subMode ? 'dark' : 'ghost'}`} onClick={toggleSub}><Swap size={16} />{subMode ? 'Дуусгах' : 'Солих'}</button>
-        </div>
-      </section>
+      </div>
     );
   };
+
+  const tokens = teams.flatMap((t, ti) => state.teams[t.id].onCourt.map((pid, i) => {
+    const pl = state.players[pid];
+    const p = byId[pid];
+    const isSel = sel?.playerId === pid;
+    const isOut = subMode && subOut?.playerId === pid;
+    const fouls = pl?.pf ?? 0;
+    const cls = isOut ? 'out' : isSel ? 'sel' : pl?.fouledOut ? 'fouled' : subMode ? 'subbing' : '';
+    return (
+      <button key={pid} className={`tok press ${ti ? 'away' : 'home'} ${cls}`} style={slotStyle(ti as 0 | 1, i)} aria-pressed={isSel}
+        aria-label={`${t.school}, ${name(pid)}, ${pl?.pts ?? 0} оноо, ${fouls} алдаа`}
+        onClick={() => onCourtTap(t, pid)}>
+        <span className="disc"><b>{p?.jersey ?? '–'}</b>{fouls > 0 && <i className={fouls >= 4 ? 'hot' : ''}>{fouls}</i>}</span>
+        <span className="nm">{p?.fullName}</span>
+        <span className="mt">{pl?.pts ?? 0} оноо · {mmss(pl?.seconds ?? 0)}</span>
+        <span className="pos" aria-hidden>{POS[i]}</span>
+      </button>
+    );
+  }));
 
   return (
     <main className="screen live">
@@ -234,17 +243,17 @@ export function LiveScorer({ g, setView, flash }: ScreenProps) {
       ) : (
         <div className="lbody">
           <div className="lcol">
-            <div className="seg tabs">
-              {teams.map((t, i) => (
-                <button key={t.id} className={tab === i ? 'on' : ''} style={tab === i ? { color: TEAM_COLORS[i] } : undefined}
-                  onClick={() => { setTab(i); setSel(null); setSubOut(null); }}>{t.school}</button>
-              ))}
-            </div>
             {subMode && <div className="note amber">{subOut ? '2) Сэлгээнээс ОРОХ тоглогчийг дар (ногоон).' : 'Цаг зогссон. 1) Талбайгаас ГАРАХ тоглогчийг дар.'}</div>}
             {mustSub.length > 0 && !subMode && (
               <div className="note warn row"><Warn /><span>{mustSub.map((m) => name(m.pid)).join(', ')} 5 алдаатай — “Солих” дарж сэлгэнэ үү.</span></div>
             )}
-            {teams.map(panel)}
+            <section className="floor" aria-label="Талбай"><div className="fgrid">
+              {teamBar(game.home, 0)}
+              {benchFor(game.home, 0)}
+              <CourtFloor label="Талбай дээрх 10 тоглогч">{tokens}</CourtFloor>
+              {benchFor(game.away, 1)}
+              {teamBar(game.away, 1)}
+            </div></section>
           </div>
           <div className="rcol">
             {andOne && !subMode && (
