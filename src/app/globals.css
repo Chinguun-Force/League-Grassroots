@@ -321,7 +321,8 @@ table.box th:first-child, table.box td:first-child { text-align: left; position:
 .floor-court .paint { fill: rgba(150, 72, 20, .32); stroke: none; }
 .floor-court .rim { stroke: #F26B1D; stroke-width: .09; }
 
-.tok { --d: clamp(40px, 15cqw, 76px); position: absolute; left: var(--vl); top: var(--vt); transform: translate(-50%, -50%);
+/* centred with `translate`, not `transform`, so the shared press effect (transform: scale) cannot move the player away from the finger */
+.tok { --d: clamp(40px, 15cqw, 76px); position: absolute; left: var(--vl); top: var(--vt); translate: -50% -50%;
   display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 4px; background: none; border: 0; color: #fff; z-index: 1; }
 .tok .disc { position: relative; width: var(--d); height: var(--d); border-radius: 50%; display: grid; place-items: center; border: 3px solid #fff;
   font-weight: 800; font-size: calc(var(--d) * .42); line-height: 1; box-shadow: 0 3px 8px rgba(60, 30, 0, .45); transition: transform .12s, box-shadow .12s; }
