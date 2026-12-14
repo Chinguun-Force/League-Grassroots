@@ -58,3 +58,6 @@ npm test
 1. Supabase → Authentication → Users → **Add user** (имэйл, нууц үг, Auto Confirm).
 2. SQL Editor: `update profiles set role = 'super_admin' where email = 'таны@имэйл';`
 3. `/login` → `/admin`. Үүнээс хойш бусад бүх эрхийг супер админы хэсгээс нэмнэ.
+
+## Dev өгөгдлийн сан
+Laptop дээр local Supabase асааж, зохиомол өгөгдөл дээр туршина: [docs/DEV.md](docs/DEV.md) (`npm run db:start`).
