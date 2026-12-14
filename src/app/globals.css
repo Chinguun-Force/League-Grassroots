@@ -149,6 +149,9 @@ th:nth-last-child(-n + 3) .tip::after { left: auto; right: -8px; transform: none
 /* lineup: up to 15 children per team — two columns when the card is wide enough */
 .lineup-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 6px; }
 
+.clockin { width: 110px; height: 76px; font-size: 40px; font-weight: 800; text-align: center; }
+.andone { padding: 8px 10px 8px 14px; }
+
 /* ── tables ── */
 .tablebox { background: #fff; border-radius: 18px; overflow-x: auto; }
 table.box { border-collapse: collapse; font-size: 13px; white-space: nowrap; width: 100%; }
@@ -189,7 +192,8 @@ table.box th:first-child, table.box td:first-child { text-align: left; position:
   .live .score .big { grid-column: 4; grid-row: 1; font-size: 34px; line-height: 1; }
   .live .score .away { grid-column: 5; grid-row: 1; text-align: left !important; font-size: 16px !important; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .live .score .sync { grid-column: 6; grid-row: 1; }
-  .live .score .clockbtn { grid-column: 7; grid-row: 1; height: 44px; font-size: 16px; padding: 0 16px; }
+  .live .score .clockgrp { grid-column: 7; grid-row: 1; }
+  .live .score .clockbtn { height: 44px; font-size: 16px; padding: 0 16px; }
 
   /* body fills what is left between scoreboard and bottom bar */
   .live .lbody { flex: 1; min-height: 0; overflow: auto; display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(300px, 1fr); gap: 14px; padding: 12px 16px; align-items: stretch; }
@@ -276,3 +280,18 @@ table.box th:first-child, table.box td:first-child { text-align: left; position:
 .btn[aria-busy='true'] { opacity: .8; cursor: progress; }
 .navbar-progress { position: fixed; top: 0; left: 0; height: 3px; z-index: 9999; background: var(--orange); box-shadow: 0 0 8px var(--orange); transition: width .25s ease, opacity .3s ease; pointer-events: none; }
 @media (prefers-reduced-motion: reduce) { .skel { animation: none; } }
+
+/* lineup tactic board: full court, home left, away right */
+.courtboard { display: flex; flex-direction: column; gap: 8px; background: var(--card, #fff); border-radius: 18px; padding: 12px; box-shadow: 0 1px 0 rgba(16,41,74,.06); }
+.cb-head { width: 100%; max-width: 780px; margin: 0 auto; display: flex; justify-content: space-between; gap: 8px; font-weight: 800; font-size: 14px; }
+.cb-head span { display: inline-flex; align-items: center; gap: 6px; min-width: 0; }
+.cb-head i { width: 12px; height: 12px; border-radius: 50%; display: inline-block; flex: none; box-shadow: 0 0 0 2px #fff, 0 0 0 3px rgba(16,41,74,.25); }
+.cb-court { position: relative; aspect-ratio: 28 / 15; width: 100%; max-width: 780px; margin: 0 auto; border-radius: 12px; overflow: hidden; container-type: inline-size; }
+.cb-court svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.cb-token, .cb-slot { position: absolute; transform: translate(-50%, -50%); display: flex; flex-direction: column; align-items: center; gap: 2px; background: none; border: 0; padding: 0; color: #fff; }
+.cb-dot { width: clamp(30px, 6.2cqi, 52px); height: clamp(30px, 6.2cqi, 52px); border-radius: 50%; display: grid; place-items: center; font-weight: 800; font-size: clamp(13px, 2.4cqi, 20px); border: 2.5px solid #fff; box-shadow: 0 3px 8px rgba(0,0,0,.35); }
+.cb-name { max-width: clamp(64px, 13cqi, 130px); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: clamp(10px, 1.7cqi, 14px); font-weight: 800; background: rgba(0,0,0,.45); padding: 1px 6px; border-radius: 6px; }
+.cb-pos { font-size: clamp(9px, 1.3cqi, 11px); font-weight: 800; opacity: .75; letter-spacing: .04em; }
+.cb-token:not(:disabled):hover .cb-dot { box-shadow: 0 0 0 3px #F7A35C, 0 3px 8px rgba(0,0,0,.35); }
+.cb-slot b { width: clamp(30px, 6.2cqi, 52px); height: clamp(30px, 6.2cqi, 52px); border-radius: 50%; display: grid; place-items: center; border: 2px dashed rgba(255,255,255,.6); font-size: clamp(10px, 1.6cqi, 13px); color: rgba(255,255,255,.8); }
+.cb-hint { font-size: 12px; text-align: center; }

@@ -101,6 +101,14 @@ export function computeState(
   };
 
   for (const e of effective) {
+    // The clock was set back up by hand (e.g. it kept running during a stoppage): count each
+    // on-court stint up to the last moment the clock was right, then restart it from the corrected time.
+    if (periodOpen && e.period === period && e.clock > clock) {
+      for (const pid of Object.keys(stintStart)) {
+        closeStint(pid, clock);
+        stintStart[pid] = e.clock;
+      }
+    }
     period = e.period;
     clock = e.clock;
     switch (e.type) {
@@ -132,6 +140,8 @@ export function computeState(
       case 'timeout':
         if (e.teamId) teams[e.teamId].timeouts += 1;
         break;
+      case 'clock': // clock set by hand; the stint restart above already did the work
+        break;
       case 'adj':
         if (e.playerId && e.teamId && e.statKey && e.delta) {
           const p = line(e.playerId, e.teamId);
@@ -154,7 +164,8 @@ export function computeState(
   }
 
   // running stints up to "now"
-  const until = nowClock ?? clock;
+  // (a clock set back above the last event counts only up to that event until the next one restarts it)
+  const until = Math.min(nowClock ?? clock, clock);
   if (periodOpen) {
     for (const pid of Object.keys(stintStart)) {
       line(pid, players[pid].teamId).seconds += Math.max(0, stintStart[pid] - until);
@@ -184,7 +195,7 @@ export function mmss(seconds: number): string {
 export function lastUndoable(state: GameState): GameEvent | undefined {
   for (let i = state.effective.length - 1; i >= 0; i--) {
     const e = state.effective[i];
-    if (e.type !== 'adj' && e.type !== 'period_start') return e;
+    if (e.type !== 'adj' && e.type !== 'period_start' && e.type !== 'clock') return e;
   }
   return undefined;
 }

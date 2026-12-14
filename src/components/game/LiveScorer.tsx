@@ -22,6 +22,12 @@ export function LiveScorer({ g, setView, flash }: ScreenProps) {
   const [subOut, setSubOut] = useState<Sel>(null);
   const [confirm, setConfirm] = useState<'end' | null>(null);
   const [finishing, setFinishing] = useState(false);
+  // clock set by hand: seconds being edited, or null when the sheet is closed
+  const [clockEdit, setClockEdit] = useState<number | null>(null);
+  // a made 2/3 that may have been fouled (and-one): offered until the next action
+  const [andOne, setAndOne] = useState<{ teamId: string; playerId: string; pts: number } | null>(null);
+  const [andOneOpen, setAndOneOpen] = useState(false);
+  const [fouler, setFouler] = useState<string | null>(null);
   const basic = game.statMode === 'basic';
   const byId = useMemo(() => Object.fromEntries(players.map((p) => [p.id, p])), [players]);
   const name = (pid?: string | null) => {
@@ -42,6 +48,7 @@ export function LiveScorer({ g, setView, flash }: ScreenProps) {
     await g.record({ type, teamId: target.teamId, playerId: target.playerId || null });
     setSel(null);
     const pts = MADE[type];
+    setAndOne((type === 'p2' || type === 'p3') && target.playerId ? { teamId: target.teamId, playerId: target.playerId, pts: pts! } : null);
     flash(`${pts ? `+${pts}` : type.startsWith('m') ? 'Алдсан' : LABELS[type]} · ${name(target.playerId)}`, pts ? '#1E7A46' : type.startsWith('m') ? '#912018' : '#10294A');
     if (type === 'pf' && target.playerId) {
       const fouls = (state.players[target.playerId]?.pf ?? 0) + 1;
@@ -55,7 +62,28 @@ export function LiveScorer({ g, setView, flash }: ScreenProps) {
     flash(`↓ ${name(outId)}  ↑ ${name(inId)}`, '#1E7A46');
   }
 
+  /** Clock set by hand: stop it, store the corrected time, and log it so minutes on court stay right. */
+  async function saveClock(seconds: number) {
+    const s = Math.max(0, Math.min(game.periodSeconds, Math.round(seconds)));
+    g.setPeriod(clock.period, s);
+    if (state.periodOpen) await g.record({ type: 'clock', clock: s });
+    setClockEdit(null);
+    flash(`Цаг засав · ${clock.period}-р үе ${mmss(s)}`, '#10294A');
+  }
+
+  /** And-one: the basket counted and the shooter was fouled → personal foul + one free throw. */
+  async function finishAndOne(made: boolean) {
+    if (!andOne) return;
+    const opp = andOne.teamId === game.home.id ? game.away.id : game.home.id;
+    if (fouler) await g.record({ type: 'pf', teamId: opp, playerId: fouler });
+    await g.record({ type: made ? 'p1' : 'm1', teamId: andOne.teamId, playerId: andOne.playerId });
+    flash(`Алдаатай оноо · чөлөөт шидэлт ${made ? 'орсон +1' : 'алдсан'} · ${name(andOne.playerId)}`, made ? '#1E7A46' : '#912018');
+    if (fouler && (state.players[fouler]?.pf ?? 0) + 1 >= FOUL_OUT) flash(`${name(fouler)} ${FOUL_OUT} алдаа — солих шаардлагатай`, '#B42318');
+    setAndOne(null); setAndOneOpen(false); setFouler(null);
+  }
+
   async function undo() {
+    setAndOne(null);
     const last = lastUndoable(state);
     if (!last) return;
     await g.record({ type: 'void', refId: last.id, period: last.period, clock: last.clock });
@@ -170,11 +198,17 @@ export function LiveScorer({ g, setView, flash }: ScreenProps) {
           <button onClick={() => setView('lineup')} aria-label="Бүрэлдэхүүн" className="iconbtn dark press"><Back /></button>
           <span className="meta" style={{ flex: 1, fontSize: 13, fontWeight: 700, color: '#c9d4e5' }}>{game.ageGroup} · {game.court ?? ''}</span>
           <span className={`sync ${g.online ? 'ok' : 'off'}`}>{g.online ? (g.waiting ? `Илгээж байна · ${g.waiting}` : 'Хадгалсан') : `Офлайн · ${g.waiting} хүлээгдэж байна`}</span>
-          <button className={`clockbtn press ${clock.running ? 'running' : ''}`} disabled={periodOver}
-            aria-label={clock.running ? 'Цаг зогсоох' : 'Цаг эхлүүлэх'}
-            onClick={() => { if (subMode && !clock.running) { setSubMode(false); setSubOut(null); } g.toggleClock(); }}>
-            {clock.running ? <Pause /> : <Play />}<span>{`${clock.period}-р үе · ${mmss(clock.seconds)}`}</span>
-          </button>
+          <span className="clockgrp row" style={{ gap: 6 }}>
+            <button className={`clockbtn press ${clock.running ? 'running' : ''}`} disabled={periodOver}
+              aria-label={clock.running ? 'Цаг зогсоох' : 'Цаг эхлүүлэх'}
+              onClick={() => { if (subMode && !clock.running) { setSubMode(false); setSubOut(null); } g.toggleClock(); }}>
+              {clock.running ? <Pause /> : <Play />}<span>{`${clock.period}-р үе · ${mmss(clock.seconds)}`}</span>
+            </button>
+            <button className="iconbtn dark press clockedit" aria-label="Цагийг гараар засах" title="Цаг засах"
+              onClick={() => { g.toggleClock(false); setClockEdit(clock.seconds); }}>
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M12 20h9" /><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z" /></svg>
+            </button>
+          </span>
         </div>
         <div className="sboard" style={{ display: 'grid', gridTemplateColumns: '1fr auto 1fr', alignItems: 'center', gap: 8 }}>
           <strong className="home" style={{ fontSize: 15 }}>{game.home.school}</strong>
@@ -213,6 +247,15 @@ export function LiveScorer({ g, setView, flash }: ScreenProps) {
             {teams.map(panel)}
           </div>
           <div className="rcol">
+            {andOne && !subMode && (
+              <div className="note info row between andone" style={{ gap: 8 }}>
+                <span>+{andOne.pts} · {name(andOne.playerId)} — алдаатай оноо уу?</span>
+                <span className="row" style={{ gap: 6 }}>
+                  <button className="btn dark small press" onClick={() => { setFouler(null); setAndOneOpen(true); }}>Тийм, +1 шидэлт</button>
+                  <button className="btn ghost small press" aria-label="Үгүй" onClick={() => setAndOne(null)}>✕</button>
+                </span>
+              </div>
+            )}
             <span className="prompt" style={{ fontSize: 15, fontWeight: 800, color: sel && !subMode ? 'var(--orange-ink)' : 'var(--muted)' }}>
               {subMode ? 'Солилт хийж байна' : sel ? `${name(sel.playerId)} — юу болсон бэ?` : '1. Талбай дээрх тоглогч → 2. Үйлдэл'}
             </span>
@@ -234,6 +277,7 @@ export function LiveScorer({ g, setView, flash }: ScreenProps) {
                       : e.type === 'period_start' ? `${e.period}-р үе эхэллээ`
                       : e.type === 'period_end' ? `${e.period}-р үе дууслаа`
                       : e.type === 'timeout' ? 'Завсарлага'
+                      : e.type === 'clock' ? `Цаг засав → ${mmss(e.clock)}`
                       : e.type === 'adj' ? `Засвар · ${name(e.playerId)}`
                       : `${name(e.playerId)} · ${MADE[e.type as PlayType] ? '✓ ' : e.type.startsWith('m') ? '✗ ' : ''}${LABELS[e.type as PlayType]}`}
                   </span>
@@ -258,6 +302,57 @@ export function LiveScorer({ g, setView, flash }: ScreenProps) {
           {periodOver && lastPeriod && <button className="btn primary press" style={{ flex: 1 }} onClick={() => setConfirm('end')}>Тоглолт дуусгах</button>}
         </div>
       </div>
+
+      {clockEdit !== null && (
+        <div className="overlay" onClick={() => setClockEdit(null)}>
+          <div className="sheet" role="dialog" aria-modal="true" aria-label="Цаг засах" onClick={(e) => e.stopPropagation()}>
+            <strong style={{ fontSize: 21 }}>Цаг засах · {clock.period}-р үе</strong>
+            <span className="muted" style={{ fontSize: 14 }}>Цаг санамсаргүй зогссон, эсвэл завсарлагын үед явчихсан бол шүүгчийн самбартай тааруулна.</span>
+            <div className="row" style={{ justifyContent: 'center', gap: 6 }}>
+              <input className="input clockin" inputMode="numeric" aria-label="Минут" value={Math.floor(clockEdit / 60)}
+                onChange={(e) => { const m = Number(e.target.value.replace(/\D/g, '') || 0); setClockEdit(Math.min(game.periodSeconds, m * 60 + (clockEdit % 60))); }} />
+              <strong style={{ fontSize: 40 }}>:</strong>
+              <input className="input clockin" inputMode="numeric" aria-label="Секунд" value={String(clockEdit % 60).padStart(2, '0')}
+                onChange={(e) => { const sec = Math.min(59, Number(e.target.value.replace(/\D/g, '').slice(-2) || 0)); setClockEdit(Math.min(game.periodSeconds, Math.floor(clockEdit / 60) * 60 + sec)); }} />
+            </div>
+            <div className="grid3" style={{ gridTemplateColumns: 'repeat(6, minmax(0, 1fr))' }}>
+              {[-60, -10, -1, 1, 10, 60].map((d) => (
+                <button key={d} className="btn ghost small press" onClick={() => setClockEdit((v) => Math.max(0, Math.min(game.periodSeconds, (v ?? 0) + d)))}>
+                  {d > 0 ? '+' : '−'}{Math.abs(d) === 60 ? '1 мин' : `${Math.abs(d)} с`}
+                </button>
+              ))}
+            </div>
+            <button className="btn primary press" onClick={() => void saveClock(clockEdit)}>Хадгалах · {mmss(clockEdit)}</button>
+            <button className="btn press" style={{ background: 'transparent' }} onClick={() => setClockEdit(null)}>Болих</button>
+          </div>
+        </div>
+      )}
+
+      {andOneOpen && andOne && (
+        <div className="overlay" onClick={() => setAndOneOpen(false)}>
+          <div className="sheet" role="dialog" aria-modal="true" aria-label="Алдаатай оноо" onClick={(e) => e.stopPropagation()}>
+            <strong style={{ fontSize: 21 }}>Алдаатай оноо · {name(andOne.playerId)}</strong>
+            <span className="muted" style={{ fontSize: 14 }}>+{andOne.pts} оноо тооцогдсон. Алдаа хийсэн тоглогчийг сонгоод, нэг чөлөөт шидэлтийн дүнг дарна.</span>
+            <span className="label">АЛДАА ХИЙСЭН ТОГЛОГЧ</span>
+            <div className="court">
+              {state.teams[andOne.teamId === game.home.id ? game.away.id : game.home.id].onCourt.map((pid) => (
+                <button key={pid} className={`pc press ${fouler === pid ? 'sel' : ''}`} style={{ height: 64 }} aria-pressed={fouler === pid}
+                  onClick={() => setFouler(fouler === pid ? null : pid)}>
+                  <span className="no">#{byId[pid]?.jersey ?? '–'}</span>
+                  <span className="nm">{byId[pid]?.fullName}</span>
+                  <span className="mt">{state.players[pid]?.pf ?? 0} алдаа</span>
+                </button>
+              ))}
+            </div>
+            {!fouler && <span className="muted" style={{ fontSize: 13 }}>Тоглогч сонгохгүй бол зөвхөн чөлөөт шидэлт бүртгэгдэнэ.</span>}
+            <div className="grid2">
+              <button className="ab made press" style={{ height: 60 }} onClick={() => void finishAndOne(true)}>✓ Чөлөөт · орсон</button>
+              <button className="ab miss press" style={{ height: 60 }} onClick={() => void finishAndOne(false)}>✗ Чөлөөт · алдсан</button>
+            </div>
+            <button className="btn press" style={{ background: 'transparent' }} onClick={() => setAndOneOpen(false)}>Болих</button>
+          </div>
+        </div>
+      )}
 
       {confirm === 'end' && (
         <div className="overlay" onClick={() => setConfirm(null)}>

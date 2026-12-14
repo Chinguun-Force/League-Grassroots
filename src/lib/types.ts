@@ -47,7 +47,7 @@ export interface Game {
 /** Shot / play events a statistician taps. */
 export const PLAY_TYPES = ['p2', 'm2', 'p3', 'm3', 'p1', 'm1', 'or', 'dr', 'as', 'st', 'bl', 'to', 'pf'] as const;
 export type PlayType = (typeof PLAY_TYPES)[number];
-export type EventType = PlayType | 'sub' | 'timeout' | 'period_start' | 'period_end' | 'void' | 'adj';
+export type EventType = PlayType | 'sub' | 'timeout' | 'period_start' | 'period_end' | 'void' | 'adj' | 'clock';
 
 /** Stat keys that can be corrected afterwards. */
 export type StatKey = PlayType;

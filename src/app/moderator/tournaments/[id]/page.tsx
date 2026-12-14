@@ -39,6 +39,7 @@ export default async function TournamentPage({ params, searchParams }: { params:
         <Link href="/moderator/tournaments" className="muted" style={{ fontWeight: 700 }}>← Тэмцээнүүд</Link>
         <h1 className="title" style={{ fontSize: 28 }}>{t.name}</h1>
         <span className="muted">{[t.venue, t.starts_on && `${t.starts_on} – ${t.ends_on ?? ''}`].filter(Boolean).join(' · ')}</span>
+        <Link href={`/moderator/tournaments/${id}/results`} className="btn dark small press" style={{ alignSelf: 'flex-start', marginTop: 8 }}>Дүн, байр эзлэлт · экспорт</Link>
       </div>
       <section className="card col" style={{ gap: 8 }}>
         <strong>Оролцох тойрог, сургууль · {schoolIds.length}</strong>

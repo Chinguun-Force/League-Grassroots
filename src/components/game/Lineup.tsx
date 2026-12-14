@@ -6,6 +6,7 @@ import { MAX_TEAM_SIZE } from '@/lib/league/categories';
 import type { RosterEntry, Team } from '@/lib/types';
 import { Star } from '../icons';
 import { TopBar, type ScreenProps } from './GameScreen';
+import { CourtBoard } from './CourtBoard';
 
 export function Lineup({ g, setView, flash }: ScreenProps) {
   const { game, players, roster } = g.bundle!;
@@ -68,6 +69,13 @@ export function Lineup({ g, setView, flash }: ScreenProps) {
       <TopBar kicker={`${game.ageGroup} · ${game.court ?? ''}`} title="Бүрэлдэхүүн ба гарааны 5" />
       <div className="body wrap" style={{ maxWidth: 980 }}>
         {basic && <div className="note amber">{game.ageGroup}: зөвхөн багийн оноо болон хэн тоглосныг бүртгэнэ. Гарааны 5 шаардлагагүй.</div>}
+        {!basic && (
+          <CourtBoard
+            players={players}
+            teams={[0, 1].map((k) => ({ name: info[k].team.school, color: k === 0 ? '#10294A' : '#B4501A', starters: info[k].starters, locked: info[k].coachSent })) as never}
+            onRemove={(side, pid) => toggle(info[side].team, pid, info[side].starters)}
+          />
+        )}
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: 12, alignItems: 'start' }}>
           {info.map((i) => (
             <section key={i.team.id} className="card col" aria-label={i.team.school}>

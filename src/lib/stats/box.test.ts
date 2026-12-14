@@ -32,6 +32,24 @@ describe('computeState', () => {
     expect(s.teams[H].pts).toBe(0);
   });
 
+  it('a clock set back by hand does not lose or double minutes', () => {
+    // clock ran on during a stoppage: last event at 200, then the statistician sets it back to 250
+    const events = [
+      ev({ type: 'period_start', period: 1, clock: 360 }),
+      ev({ type: 'p2', teamId: H, playerId: 'h1', clock: 200 }), // h2 has 160 s so far
+      ev({ type: 'clock', clock: 250 }), // set back by hand
+      ev({ type: 'p2', teamId: H, playerId: 'h1', clock: 230 }),
+      ev({ type: 'period_end', period: 1, clock: 100 }),
+    ];
+    const s = computeState(events, roster, [H, A], 360);
+    // 360→200 (160 s) + 250→100 (150 s)
+    expect(s.players.h2.seconds).toBe(310);
+    expect(s.teams[H].pts).toBe(4);
+    // live, right after the correction, clock running down from 250 to 240
+    const live = computeState(events.slice(0, 3), roster, [H, A], 360, 240);
+    expect(live.players.h2.seconds).toBe(170);
+  });
+
   it('tracks minutes through substitutions and period ends', () => {
     const events = [
       ev({ type: 'period_start', period: 1, clock: 360 }),
