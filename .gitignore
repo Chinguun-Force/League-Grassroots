@@ -9,3 +9,7 @@ next-env.d.ts
 .vercel
 .DS_Store
 coverage
+
+# local Supabase CLI state
+supabase/.branches
+supabase/.temp
