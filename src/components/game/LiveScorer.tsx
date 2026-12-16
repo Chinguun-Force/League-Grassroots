@@ -28,6 +28,9 @@ export function LiveScorer({ g, setView, flash }: ScreenProps) {
   const [andOne, setAndOne] = useState<{ teamId: string; playerId: string; pts: number } | null>(null);
   const [andOneOpen, setAndOneOpen] = useState(false);
   const [fouler, setFouler] = useState<string | null>(null);
+  // follow-up after a shot: a made 2/3 asks who passed (assist), a missed 2/3 asks who rebounded.
+  // The players to pick light up on the court; either can be skipped.
+  const [follow, setFollow] = useState<{ kind: 'assist' | 'rebound'; teamId: string; playerId: string } | null>(null);
   const basic = game.statMode === 'basic';
   const byId = useMemo(() => Object.fromEntries(players.map((p) => [p.id, p])), [players]);
   const name = (pid?: string | null) => {
@@ -45,16 +48,51 @@ export function LiveScorer({ g, setView, flash }: ScreenProps) {
   async function tap(type: PlayType, target: Sel) {
     if (!target) return;
     if (!state.periodOpen) { flash('Үе эхлээгүй байна', '#3C4E69'); return; }
+    const fieldGoal = type === 'p2' || type === 'm2' || type === 'p3' || type === 'm3';
+    // putback: a shot by the attacking team while its rebound is still open gives that player the offensive rebound
+    if (fieldGoal && follow?.kind === 'rebound' && target.playerId && target.teamId === follow.teamId) {
+      await g.record({ type: 'or', teamId: target.teamId, playerId: target.playerId });
+    }
     await g.record({ type, teamId: target.teamId, playerId: target.playerId || null });
     setSel(null);
     const pts = MADE[type];
     setAndOne((type === 'p2' || type === 'p3') && target.playerId ? { teamId: target.teamId, playerId: target.playerId, pts: pts! } : null);
+    setFollow(fieldGoal && target.playerId
+      ? { kind: pts ? 'assist' : 'rebound', teamId: target.teamId, playerId: target.playerId }
+      : null);
     flash(`${pts ? `+${pts}` : type.startsWith('m') ? 'Алдсан' : LABELS[type]} · ${name(target.playerId)}`, pts ? '#1E7A46' : type.startsWith('m') ? '#912018' : '#10294A');
     if (type === 'pf' && target.playerId) {
       const fouls = (state.players[target.playerId]?.pf ?? 0) + 1;
       if (fouls >= FOUL_OUT) flash(`${name(target.playerId)} ${FOUL_OUT} алдаа — солих шаардлагатай`, '#B42318');
     }
   }
+
+  /** A tap on a lit-up player while a follow-up is open: record the assist or the rebound. */
+  async function pickFollow(teamId: string, pid: string) {
+    if (!follow) return;
+    setFollow(null);
+    if (follow.kind === 'assist') {
+      await g.record({ type: 'as', teamId, playerId: pid });
+      flash(`Ассист · ${name(pid)}`, '#10294A');
+      return;
+    }
+    const offensive = teamId === follow.teamId;
+    await g.record({ type: offensive ? 'or' : 'dr', teamId, playerId: pid });
+    flash(`${offensive ? 'Довтолгооны' : 'Хамгаалалтын'} самбар · ${name(pid)}`, '#10294A');
+    // offensive rebound: the player is ready for the putback, just tap the shot
+    if (offensive) setSel({ teamId, playerId: pid });
+  }
+
+  /** Team rebound (ball out of bounds, no one caught it) from the rebound follow-up. */
+  async function teamRebound(teamId: string) {
+    if (!follow) return;
+    setFollow(null);
+    await g.record({ type: teamId === follow.teamId ? 'or' : 'dr', teamId, playerId: null });
+    flash(`Багийн самбар · ${teamId === game.home.id ? game.home.school : game.away.school}`, '#10294A');
+  }
+
+  const canPick = (teamId: string, pid: string) =>
+    !!follow && (follow.kind === 'rebound' || (teamId === follow.teamId && pid !== follow.playerId));
 
   async function swap(teamId: string, outId: string, inId: string) {
     await g.record({ type: 'sub', teamId, playerId: outId, playerInId: inId });
@@ -84,6 +122,7 @@ export function LiveScorer({ g, setView, flash }: ScreenProps) {
 
   async function undo() {
     setAndOne(null);
+    setFollow(null);
     const last = lastUndoable(state);
     if (!last) return;
     await g.record({ type: 'void', refId: last.id, period: last.period, clock: last.clock });
@@ -121,11 +160,15 @@ export function LiveScorer({ g, setView, flash }: ScreenProps) {
   const toggleSub = () => {
     if (subMode) { setSubMode(false); setSubOut(null); return; }
     if (clock.running) { g.toggleClock(false); flash('Цаг зогслоо · солилт', '#3C4E69'); }
-    setSubMode(true); setSel(null);
+    setSubMode(true); setSel(null); setFollow(null);
   };
 
   const onCourtTap = (t: Team, pid: string) => {
     const pl = state.players[pid];
+    if (!subMode && follow) {
+      if (canPick(t.id, pid)) { void pickFollow(t.id, pid); return; }
+      setFollow(null); // tapping anyone else skips the follow-up and selects as usual
+    }
     if (subMode) setSubOut(subOut?.playerId === pid ? null : { teamId: t.id, playerId: pid });
     else if (pl?.fouledOut) flash('5 алдаатай — эхлээд солино уу', '#B42318');
     else setSel(sel?.playerId === pid ? null : { teamId: t.id, playerId: pid });
@@ -187,7 +230,8 @@ export function LiveScorer({ g, setView, flash }: ScreenProps) {
     const isSel = sel?.playerId === pid;
     const isOut = subMode && subOut?.playerId === pid;
     const fouls = pl?.pf ?? 0;
-    const cls = isOut ? 'out' : isSel ? 'sel' : pl?.fouledOut ? 'fouled' : subMode ? 'subbing' : '';
+    const cls = isOut ? 'out' : isSel ? 'sel' : follow && !subMode ? (canPick(t.id, pid) ? 'pick' : 'dim')
+      : pl?.fouledOut ? 'fouled' : subMode ? 'subbing' : '';
     return (
       <button key={pid} className={`tok press ${ti ? 'away' : 'home'} ${cls}`} style={slotStyle(ti as 0 | 1, i)} aria-pressed={isSel}
         aria-label={`${t.school}, ${name(pid)}, ${pl?.pts ?? 0} оноо, ${fouls} алдаа`}
@@ -256,7 +300,36 @@ export function LiveScorer({ g, setView, flash }: ScreenProps) {
             </div></section>
           </div>
           <div className="rcol">
-            {andOne && !subMode && (
+            {follow && !subMode && (
+              <div className={`note followup ${follow.kind}`} role="status">
+                <strong>
+                  {follow.kind === 'assist'
+                    ? `+${andOne?.pts ?? ''} · ${name(follow.playerId)} — ассист хэн өгсөн бэ?`
+                    : `Алдсан · ${name(follow.playerId)} — самбар хэн авсан бэ?`}
+                </strong>
+                <span className="muted" style={{ fontSize: 13 }}>
+                  {follow.kind === 'assist' ? 'Ногоон хүрээтэй багийн тоглогчийг талбай дээр дар.' : 'Ногоон хүрээтэй тоглогчийг дар. Нэмж довтолбол шууд шидэлтээ дарна.'}
+                </span>
+                <span className="row" style={{ gap: 6, flexWrap: 'wrap' }}>
+                  {follow.kind === 'assist' ? (
+                    <>
+                      {andOne && <button className="btn ghost small press" onClick={() => { setFollow(null); setFouler(null); setAndOneOpen(true); }}>Алдаатай оноо +1</button>}
+                      <button className="btn dark small press" onClick={() => setFollow(null)}>Ассистгүй</button>
+                    </>
+                  ) : (
+                    <>
+                      {teams.map((t, ti) => (
+                        <button key={t.id} className="btn ghost small press tr" onClick={() => void teamRebound(t.id)}>
+                          <span className="dot" style={{ width: 9, height: 9, borderRadius: 3, background: TEAM_COLORS[ti], flex: 'none' }} />Багийн самбар · {t.school}
+                        </button>
+                      ))}
+                      <button className="btn dark small press" onClick={() => setFollow(null)}>Алгасах</button>
+                    </>
+                  )}
+                </span>
+              </div>
+            )}
+            {andOne && !subMode && !follow && (
               <div className="note info row between andone" style={{ gap: 8 }}>
                 <span>+{andOne.pts} · {name(andOne.playerId)} — алдаатай оноо уу?</span>
                 <span className="row" style={{ gap: 6 }}>

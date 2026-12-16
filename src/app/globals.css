@@ -353,3 +353,13 @@ table.box th:first-child, table.box td:first-child { text-align: left; position:
   .tok .nm { font-size: clamp(11px, 1.75cqw, 16px); max-width: calc(var(--d) * 2.2); }
   .tok .mt { font-size: clamp(10px, 1.4cqw, 13px); }
 }
+
+/* shot follow-up: who assisted / who rebounded — the players to pick light up on the court */
+.note.followup { display: flex; flex-direction: column; gap: 6px; padding: 10px 12px; border: 2px solid #22A35A; background: #ECFDF3; color: #0B3B22; }
+.note.followup.rebound { border-color: #2E6FD8; background: #EEF4FF; color: #0F2A5C; }
+.note.followup .tr { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; gap: 6px; }
+.tok.pick .disc { box-shadow: 0 0 0 4px #fff, 0 0 0 9px #22A35A, 0 4px 10px rgba(0, 0, 0, .35); animation: pickpulse 1.2s ease-in-out infinite; }
+.tok.pick .nm { margin-top: 8px; }
+.tok.dim { opacity: .45; }
+@keyframes pickpulse { 50% { box-shadow: 0 0 0 4px #fff, 0 0 0 13px rgba(34, 163, 90, .55), 0 4px 10px rgba(0, 0, 0, .35); } }
+@media (prefers-reduced-motion: reduce) { .tok.pick .disc { animation: none; } }
