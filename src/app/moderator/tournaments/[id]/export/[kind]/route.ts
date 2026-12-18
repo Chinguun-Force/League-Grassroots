@@ -2,7 +2,7 @@
 import { NextResponse } from 'next/server';
 import { supabaseServer } from '@/lib/supabase/server';
 import { currentProfile } from '@/lib/auth';
-import { loadResults, toCsv } from '@/lib/league/results';
+import { loadResults, toCsv, perGame, pctOf, leaders, LEADER_STATS } from '@/lib/league/results';
 import { fmtDateTime } from '@/lib/format';
 
 const STATUS: Record<string, string> = { scheduled: 'Удахгүй', live: 'Явагдаж байна', final: 'Дууссан' };
@@ -27,10 +27,17 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
     csv = toCsv(['Огноо', 'Ангилал', 'Талбай', 'Баг 1', 'Оноо 1', 'Оноо 2', 'Баг 2', 'Төлөв'],
       r.games.map((g) => [fmtDateTime(g.startsAt), g.ageGroup, g.court, g.home.school, g.home.pts, g.away.pts, g.away.school, STATUS[g.status] ?? g.status]));
   } else if (kind === 'players') {
-    csv = toCsv(['Ангилал', 'Баг', '№', 'Тамирчин', 'Тоглолт', 'Минут', 'Оноо', '2 оноо', '3 оноо', 'Чөлөөт', 'Самбар', 'Дамжуулалт', 'Таслалт', 'Хаалт', 'Алдагдал', 'Алдаа'],
-      r.players.map((p) => [p.ageGroup, p.school, p.jersey, p.name, p.games, mins(p.seconds), p.pts, p.fg2, p.fg3, p.ft, p.reb, p.ast, p.stl, p.blk, p.tov, p.pf]));
+    csv = toCsv(['Ангилал', 'Баг', '№', 'Тамирчин', 'Тоглолт', 'Минут', 'Оноо', '2 оноо', '3 оноо', 'Чөлөөт', 'Самбар дов.', 'Самбар хам.', 'Самбар', 'Ассист', 'Таслалт', 'Хаалт', 'Алдагдал', 'Алдаа',
+      'Дундаж минут', 'Дундаж оноо', 'Дундаж самбар', 'Дундаж ассист', 'Дундаж таслалт', 'Дундаж хаалт', 'Дундаж алдагдал', 'Талбайн шидэлт %', '3 оноо %', 'Чөлөөт %'],
+      r.players.map((p) => [p.ageGroup, p.school, p.jersey, p.name, p.games, mins(p.seconds), p.pts, p.fg2, p.fg3, p.ft, p.or, p.dr, p.reb, p.ast, p.stl, p.blk, p.tov, p.pf,
+        perGame(p.seconds / 60, p.games), perGame(p.pts, p.games), perGame(p.reb, p.games), perGame(p.ast, p.games), perGame(p.stl, p.games), perGame(p.blk, p.games), perGame(p.tov, p.games),
+        pctOf(p.fgm, p.fga), pctOf(p.tpm, p.tpa), pctOf(p.ftm, p.fta)]));
+  } else if (kind === 'leaders') {
+    csv = toCsv(['Ангилал', 'Үзүүлэлт', 'Байр', 'Тамирчин', '№', 'Баг', 'Тоглолт', 'Дундаж', 'Нийт'],
+      [...new Set(r.players.map((p) => p.ageGroup))].flatMap((ag) => LEADER_STATS.flatMap((st) =>
+        leaders(r.players.filter((p) => p.ageGroup === ag), st.key).map((p, i) => [ag, st.label, i + 1, p.name, p.jersey, p.school, p.games, perGame(p[st.key], p.games), p[st.key]]))));
   } else {
-    return NextResponse.json({ error: 'standings, games, players' }, { status: 404 });
+    return NextResponse.json({ error: 'standings, games, players, leaders' }, { status: 404 });
   }
   const file = `${t.name}-${kind}.csv`;
   return new NextResponse(csv, {

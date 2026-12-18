@@ -44,6 +44,23 @@ export interface PlayerTotal {
   pts: number;
   fg2: string; fg3: string; ft: string;
   reb: number; ast: number; stl: number; blk: number; tov: number; pf: number;
+  or: number; dr: number;
+  fgm: number; fga: number; tpm: number; tpa: number; ftm: number; fta: number;
+}
+
+/** Per-game average of a total, one decimal. */
+export const perGame = (total: number, games: number) => (games ? Math.round((10 * total) / games) / 10 : 0);
+export const pctOf = (m: number, a: number) => (a ? Math.round((1000 * m) / a) / 10 : null);
+
+/** The five leader boards the league asked for: points, rebounds, assists, steals, blocks — by per-game average. */
+export const LEADER_STATS: { key: 'pts' | 'reb' | 'ast' | 'stl' | 'blk'; label: string }[] = [
+  { key: 'pts', label: 'Оноо' }, { key: 'reb', label: 'Самбар' }, { key: 'ast', label: 'Ассист' },
+  { key: 'stl', label: 'Бөмбөг таслалт' }, { key: 'blk', label: 'Хаалт' },
+];
+export function leaders(players: PlayerTotal[], key: (typeof LEADER_STATS)[number]['key'], n = 5): PlayerTotal[] {
+  return players.filter((p) => p.games > 0 && p[key] > 0)
+    .sort((a, b) => perGame(b[key], b.games) - perGame(a[key], a.games) || b[key] - a[key] || a.name.localeCompare(b.name, 'mn'))
+    .slice(0, n);
 }
 
 export interface TournamentResults {
@@ -99,10 +116,12 @@ export async function loadResults(db: SupabaseClient, tournamentId: string): Pro
       const t = totals.get(l.playerId) ?? {
         playerId: l.playerId, name: p?.full_name ?? '', jersey: p?.jersey ?? null, school: school.get(l.teamId) ?? '', ageGroup: g.age_group,
         games: 0, seconds: 0, pts: 0, fg2: '', fg3: '', ft: '', reb: 0, ast: 0, stl: 0, blk: 0, tov: 0, pf: 0,
+        or: 0, dr: 0, fgm: 0, fga: 0, tpm: 0, tpa: 0, ftm: 0, fta: 0,
         m2: 0, a2: 0, m3: 0, a3: 0, m1: 0, a1: 0,
       };
       t.games += 1; t.seconds += l.seconds; t.pts += l.pts;
       t.m2 += l.p2; t.a2 += l.p2 + l.m2; t.m3 += l.p3; t.a3 += l.p3 + l.m3; t.m1 += l.p1; t.a1 += l.p1 + l.m1;
+      t.or += l.or; t.dr += l.dr;
       t.reb += l.reb; t.ast += l.as; t.stl += l.st; t.blk += l.bl; t.tov += l.to; t.pf += l.pf;
       totals.set(l.playerId, t);
     }
@@ -135,7 +154,10 @@ export async function loadResults(db: SupabaseClient, tournamentId: string): Pro
 
   const frac = (m: number, a: number) => `${m}-${a}`;
   const playersOut = [...totals.values()]
-    .map(({ m2, a2, m3, a3, m1, a1, ...t }) => ({ ...t, fg2: frac(m2, a2), fg3: frac(m3, a3), ft: frac(m1, a1) }))
+    .map(({ m2, a2, m3, a3, m1, a1, ...t }) => ({
+      ...t, fg2: frac(m2, a2), fg3: frac(m3, a3), ft: frac(m1, a1),
+      fgm: m2 + m3, fga: a2 + a3, tpm: m3, tpa: a3, ftm: m1, fta: a1,
+    }))
     .sort((x, y) => CATEGORIES.indexOf(x.ageGroup) - CATEGORIES.indexOf(y.ageGroup) || y.pts - x.pts || x.name.localeCompare(y.name, 'mn'));
 
   return { games: results, standings, players: playersOut };

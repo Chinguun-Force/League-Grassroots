@@ -45,6 +45,7 @@ export function FinalView({ g, setView }: ScreenProps) {
           <strong style={{ fontSize: 32 }}>{state.teams[game.home.id].pts} : {state.teams[game.away.id].pts}</strong>
           <strong style={{ textAlign: 'right' }}>{game.away.school}</strong>
         </div>
+        <Link href={`/games/${game.id}/report`} className="btn dark press" style={{ alignSelf: 'center' }}>Албан ёсны статистик · PDF</Link>
         {final && <div className="note" style={{ background: 'var(--green-soft)', color: 'var(--green-ink)' }}>{played} тоглогчийн эцэг эхэд мэдэгдэл илгээхээр Grassroots руу дамжууллаа.</div>}
         {pendingReq > 0 && (
           <button className="note amber press row between" style={{ textAlign: 'left' }} onClick={() => setView('fix')}>

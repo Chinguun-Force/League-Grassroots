@@ -2,13 +2,12 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { supabaseServer } from '@/lib/supabase/server';
 import { requireModerator } from '@/lib/auth';
-import { loadResults, WIN_POINTS, LOSS_POINTS } from '@/lib/league/results';
+import { loadResults, WIN_POINTS, LOSS_POINTS, LEADER_STATS, leaders, perGame, pctOf } from '@/lib/league/results';
 import { categoryLabel } from '@/lib/league/categories';
 import { fmtDayTime } from '@/lib/format';
 
 type P = Promise<{ id: string }>;
 const STATUS: Record<string, string> = { scheduled: 'Удахгүй', live: 'Явагдаж байна', final: 'Дууссан' };
-const mins = (s: number) => Math.round(s / 60);
 
 export default async function ResultsPage({ params }: { params: P }) {
   await requireModerator();
@@ -30,7 +29,8 @@ export default async function ResultsPage({ params }: { params: P }) {
       <div className="row" style={{ flexWrap: 'wrap', gap: 8 }}>
         <a className="btn dark small press" href={ex('standings')} download>⬇ Байр эзлэлт (Excel/CSV)</a>
         <a className="btn ghost small press" href={ex('games')} download>⬇ Тоглолтын дүн</a>
-        <a className="btn ghost small press" href={ex('players')} download>⬇ Тамирчдын статистик</a>
+        <a className="btn ghost small press" href={ex('players')} download>⬇ Тамирчдын статистик, дундаж</a>
+        <a className="btn ghost small press" href={ex('leaders')} download>⬇ Шилдэгүүд</a>
       </div>
 
       {!r.games.length && <div className="note">Энэ тэмцээнд тоглолт алга.</div>}
@@ -38,7 +38,8 @@ export default async function ResultsPage({ params }: { params: P }) {
       {cats.map((ag) => {
         const st = r.standings.find((s) => s.ageGroup === ag)?.rows ?? [];
         const games = r.games.filter((g) => g.ageGroup === ag);
-        const top = r.players.filter((p) => p.ageGroup === ag).slice(0, 5);
+        const ps = r.players.filter((p) => p.ageGroup === ag);
+        const byAvg = [...ps].sort((a, b) => perGame(b.pts, b.games) - perGame(a.pts, a.games) || b.pts - a.pts);
         return (
           <section key={ag} className="card col" style={{ gap: 12 }}>
             <strong style={{ fontSize: 19 }}>{ag} · {categoryLabel(ag)}</strong>
@@ -64,25 +65,48 @@ export default async function ResultsPage({ params }: { params: P }) {
                     {g.home.school} <strong style={{ fontSize: 17 }}>{g.home.pts} : {g.away.pts}</strong> {g.away.school}
                   </span>
                   <span className={`tag ${g.status === 'live' ? 'live' : g.status === 'final' ? 'done' : 'soon'}`}>{STATUS[g.status]}</span>
+                  {g.status !== 'scheduled' && <Link href={`/games/${g.id}/report`} className="btn ghost small press">Статистик · PDF</Link>}
                 </div>
               ))}
             </div>
-            {!!top.length && (
+            {!!ps.length && (
               <>
-                <span className="label">ШИЛДЭГ ОНОО ЦУГЛУУЛАГЧИД</span>
-                <div className="tablebox">
-                  <table className="box">
-                    <thead><tr><th>Тамирчин</th><th>Баг</th><th>Т</th><th>Мин</th><th>Оноо</th><th>Самбар</th><th>Дамж.</th><th>Тасл.</th></tr></thead>
-                    <tbody>
-                      {top.map((p) => (
-                        <tr key={p.playerId}>
-                          <td style={{ fontWeight: 800 }}>{p.jersey != null ? `#${p.jersey} ` : ''}{p.name}</td><td>{p.school}</td>
-                          <td>{p.games}</td><td>{mins(p.seconds)}</td><td style={{ fontWeight: 800 }}>{p.pts}</td><td>{p.reb}</td><td>{p.ast}</td><td>{p.stl}</td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
+                <span className="label">ШИЛДЭГҮҮД · ТОГЛОЛТЫН ДУНДАЖ</span>
+                <div className="leaders">
+                  {LEADER_STATS.map((st) => (
+                    <div key={st.key} className="lboard">
+                      <strong>{st.label}</strong>
+                      <ol>
+                        {leaders(ps, st.key).map((p) => (
+                          <li key={p.playerId}>
+                            <span className="nm">{p.jersey != null ? `#${p.jersey} ` : ''}{p.name}<small>{p.school}</small></span>
+                            <b>{perGame(p[st.key], p.games).toFixed(1)}</b>
+                          </li>
+                        ))}
+                        {!leaders(ps, st.key).length && <li className="muted">—</li>}
+                      </ol>
+                    </div>
+                  ))}
                 </div>
+                <details className="avgs">
+                  <summary>Бүх тамирчдын дундаж үзүүлэлт · {ps.length}</summary>
+                  <div className="tablebox">
+                    <table className="box">
+                      <thead><tr><th>Тамирчин</th><th>Баг</th><th>Т</th><th>Мин</th><th>Оноо</th><th>Самбар</th><th>Ассист</th><th>Тасл.</th><th>Хаалт</th><th>Алг.</th><th>Алд.</th><th>ТШ%</th><th>3О%</th><th>ЧШ%</th></tr></thead>
+                      <tbody>
+                        {byAvg.map((p) => (
+                          <tr key={p.playerId}>
+                            <td style={{ fontWeight: 800 }}>{p.jersey != null ? `#${p.jersey} ` : ''}{p.name}</td><td>{p.school}</td><td>{p.games}</td>
+                            <td>{perGame(p.seconds / 60, p.games).toFixed(1)}</td><td style={{ fontWeight: 800 }}>{perGame(p.pts, p.games).toFixed(1)}</td>
+                            <td>{perGame(p.reb, p.games).toFixed(1)}</td><td>{perGame(p.ast, p.games).toFixed(1)}</td><td>{perGame(p.stl, p.games).toFixed(1)}</td>
+                            <td>{perGame(p.blk, p.games).toFixed(1)}</td><td>{perGame(p.tov, p.games).toFixed(1)}</td><td>{perGame(p.pf, p.games).toFixed(1)}</td>
+                            <td>{pctOf(p.fgm, p.fga) ?? '–'}</td><td>{pctOf(p.tpm, p.tpa) ?? '–'}</td><td>{pctOf(p.ftm, p.fta) ?? '–'}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </details>
               </>
             )}
           </section>
