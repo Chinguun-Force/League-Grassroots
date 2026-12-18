@@ -406,3 +406,9 @@ table.rep.periods { width: auto; min-width: 50%; margin-bottom: 4px; }
 .lboard li .nm small { color: var(--muted); font-size: 11px; }
 .lboard li b { float: right; font-size: 15px; }
 .avgs summary { cursor: pointer; font-weight: 800; padding: 6px 0; }
+
+/* last made shot: tags for the official report + and-one */
+.note.shotbar { display: flex; flex-direction: column; gap: 6px; padding: 8px 10px 8px 12px; }
+.note.shotbar .sb-title { font-weight: 800; }
+.tagbtn.on { background: #10294A; color: #fff; border-color: #10294A; }
+.tagbtn.on::before { content: '✓ '; }

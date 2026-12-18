@@ -142,6 +142,8 @@ export function computeState(
         break;
       case 'clock': // clock set by hand; the stint restart above already did the work
         break;
+      case 'tag': // shot tags (paint, fast break): read by the official report only
+        break;
       case 'adj':
         if (e.playerId && e.teamId && e.statKey && e.delta) {
           const p = line(e.playerId, e.teamId);
@@ -195,7 +197,7 @@ export function mmss(seconds: number): string {
 export function lastUndoable(state: GameState): GameEvent | undefined {
   for (let i = state.effective.length - 1; i >= 0; i--) {
     const e = state.effective[i];
-    if (e.type !== 'adj' && e.type !== 'period_start' && e.type !== 'clock') return e;
+    if (e.type !== 'adj' && e.type !== 'period_start' && e.type !== 'clock' && e.type !== 'tag') return e;
   }
   return undefined;
 }

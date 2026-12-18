@@ -6,6 +6,7 @@ import { LABELS, MADE, FOUL_OUT, TEAM_FOUL_BONUS, lastUndoable, mmss } from '@/l
 import type { PlayType, Player, Team } from '@/lib/types';
 import { Back, Pause, Play, Swap, Undo, Warn } from '../icons';
 import type { ScreenProps } from './GameScreen';
+import type { ShotTag } from '@/lib/types';
 import { CourtFloor, POS, slotStyle } from './LiveCourt';
 
 const ORDER: PlayType[] = ['p2', 'p3', 'p1', 'm2', 'm3', 'm1', 'or', 'dr', 'as', 'st', 'bl', 'to', 'pf'];
@@ -25,7 +26,8 @@ export function LiveScorer({ g, setView, flash }: ScreenProps) {
   // clock set by hand: seconds being edited, or null when the sheet is closed
   const [clockEdit, setClockEdit] = useState<number | null>(null);
   // a made 2/3 that may have been fouled (and-one): offered until the next action
-  const [andOne, setAndOne] = useState<{ teamId: string; playerId: string; pts: number } | null>(null);
+  // the last made 2/3, offered until the next action: and-one, and tags for the official report (paint, fast break)
+  const [andOne, setAndOne] = useState<{ teamId: string; playerId: string; pts: number; id: string; tags: ShotTag[] } | null>(null);
   const [andOneOpen, setAndOneOpen] = useState(false);
   const [fouler, setFouler] = useState<string | null>(null);
   // follow-up after a shot: a made 2/3 asks who passed (assist), a missed 2/3 asks who rebounded.
@@ -53,10 +55,10 @@ export function LiveScorer({ g, setView, flash }: ScreenProps) {
     if (fieldGoal && follow?.kind === 'rebound' && target.playerId && target.teamId === follow.teamId) {
       await g.record({ type: 'or', teamId: target.teamId, playerId: target.playerId });
     }
-    await g.record({ type, teamId: target.teamId, playerId: target.playerId || null });
+    const shot = await g.record({ type, teamId: target.teamId, playerId: target.playerId || null });
     setSel(null);
     const pts = MADE[type];
-    setAndOne((type === 'p2' || type === 'p3') && target.playerId ? { teamId: target.teamId, playerId: target.playerId, pts: pts! } : null);
+    setAndOne((type === 'p2' || type === 'p3') && target.playerId ? { teamId: target.teamId, playerId: target.playerId, pts: pts!, id: shot.id, tags: [] } : null);
     setFollow(fieldGoal && target.playerId
       ? { kind: pts ? 'assist' : 'rebound', teamId: target.teamId, playerId: target.playerId }
       : null);
@@ -118,6 +120,14 @@ export function LiveScorer({ g, setView, flash }: ScreenProps) {
     flash(`Алдаатай оноо · чөлөөт шидэлт ${made ? 'орсон +1' : 'алдсан'} · ${name(andOne.playerId)}`, made ? '#1E7A46' : '#912018');
     if (fouler && (state.players[fouler]?.pf ?? 0) + 1 >= FOUL_OUT) flash(`${name(fouler)} ${FOUL_OUT} алдаа — солих шаардлагатай`, '#B42318');
     setAndOne(null); setAndOneOpen(false); setFouler(null);
+  }
+
+  /** Paint / fast-break tag on the last made shot: its own event, the latest one counts. */
+  async function toggleTag(tag: ShotTag) {
+    if (!andOne) return;
+    const tags = andOne.tags.includes(tag) ? andOne.tags.filter((t) => t !== tag) : [...andOne.tags, tag];
+    setAndOne({ ...andOne, tags });
+    await g.record({ type: 'tag', refId: andOne.id, tags });
   }
 
   async function undo() {
@@ -313,7 +323,6 @@ export function LiveScorer({ g, setView, flash }: ScreenProps) {
                 <span className="row" style={{ gap: 6, flexWrap: 'wrap' }}>
                   {follow.kind === 'assist' ? (
                     <>
-                      {andOne && <button className="btn ghost small press" onClick={() => { setFollow(null); setFouler(null); setAndOneOpen(true); }}>Алдаатай оноо +1</button>}
                       <button className="btn dark small press" onClick={() => setFollow(null)}>Ассистгүй</button>
                     </>
                   ) : (
@@ -329,12 +338,16 @@ export function LiveScorer({ g, setView, flash }: ScreenProps) {
                 </span>
               </div>
             )}
-            {andOne && !subMode && !follow && (
-              <div className="note info row between andone" style={{ gap: 8 }}>
-                <span>+{andOne.pts} · {name(andOne.playerId)} — алдаатай оноо уу?</span>
-                <span className="row" style={{ gap: 6 }}>
-                  <button className="btn dark small press" onClick={() => { setFouler(null); setAndOneOpen(true); }}>Тийм, +1 шидэлт</button>
-                  <button className="btn ghost small press" aria-label="Үгүй" onClick={() => setAndOne(null)}>✕</button>
+            {andOne && !subMode && (
+              <div className="note info shotbar" role="group" aria-label="Сүүлийн оруулсан шидэлт">
+                <span className="sb-title">+{andOne.pts} · {name(andOne.playerId)}</span>
+                <span className="row" style={{ gap: 6, flexWrap: 'wrap' }}>
+                  {andOne.pts === 2 && (
+                    <button className={`btn small press tagbtn ${andOne.tags.includes('paint') ? 'on' : 'ghost'}`} aria-pressed={andOne.tags.includes('paint')} onClick={() => void toggleTag('paint')}>Будаг дотор</button>
+                  )}
+                  <button className={`btn small press tagbtn ${andOne.tags.includes('fastbreak') ? 'on' : 'ghost'}`} aria-pressed={andOne.tags.includes('fastbreak')} onClick={() => void toggleTag('fastbreak')}>Хурдан довтолгоо</button>
+                  <button className="btn ghost small press" onClick={() => { setFollow(null); setFouler(null); setAndOneOpen(true); }}>Алдаатай оноо +1</button>
+                  <button className="btn ghost small press" aria-label="Хаах" onClick={() => setAndOne(null)}>✕</button>
                 </span>
               </div>
             )}
@@ -351,7 +364,7 @@ export function LiveScorer({ g, setView, flash }: ScreenProps) {
             </div>
             <div className="log" aria-live="polite">
               <span className="label">СҮҮЛИЙН ҮЙЛДЛҮҮД</span>
-              {state.effective.slice(-4).reverse().map((e) => (
+              {state.effective.filter((e) => e.type !== 'tag').slice(-4).reverse().map((e) => (
                 <div key={e.id} className="row" style={{ gap: 8 }}>
                   <span className="dot" style={{ background: e.teamId === game.away.id ? TEAM_COLORS[1] : TEAM_COLORS[0] }} />
                   <span style={{ flex: 1, fontWeight: 600 }}>

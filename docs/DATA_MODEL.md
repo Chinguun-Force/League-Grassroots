@@ -169,3 +169,9 @@ erDiagram
 - `id` нь утсан дээр үүсдэг UUID: нэг мөрийг давтан илгээхэд давхардахгүй.
 - Дараалал нь `client_seq`-ээр (ms × 1000 + тоолуур). Утас offline байхад IndexedDB-д хадгалж, сүлжээ ирэхэд илгээнэ.
 - Тоглогч бүрийн гаргах үзүүлэлт: оноо, 2/3/чөлөөт шидэлт (оносон-оролдсон), самбар, дамжуулалт, таслалт, хаалт, алдагдал, алдаа, талбай дээр байсан секунд.
+
+### Shot tags (migration 0009)
+`game_events.tags text[]` (`paint`, `fastbreak`) on events of type `tag`: `ref_id` is the made shot, and the
+latest `tag` event for a shot is its tag list (`[]` clears). The statistician sets them from the bar that
+follows a made 2/3. The official game report (`/games/<id>/report`) reads them for points in the paint and
+fast-break points; points off turnovers are computed from `to`/`st` events without tags.

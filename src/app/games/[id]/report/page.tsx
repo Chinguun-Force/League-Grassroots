@@ -105,6 +105,9 @@ export default async function GameReportPage({ params }: { params: P }) {
   const periodLabel = (i: number) => (i < g.periods ? `${i + 1}-р үе` : `Нэмэлт ${i - g.periods + 1}`);
   const hm = r.teams[home.id], aw = r.teams[away.id];
   const extras: [string, string | number, string | number][] = [
+    ['Алдагдлаас авсан оноо', hm.pointsOffTurnovers, aw.pointsOffTurnovers],
+    ['Будаг дотроос авсан оноо', hm.pointsInPaint, aw.pointsInPaint],
+    ['Хурдан довтолгооны оноо', hm.fastBreakPts, aw.fastBreakPts],
     ['Сэлгээнээс авсан оноо', hm.benchPts, aw.benchPts],
     ['Хоёр дахь боломжийн оноо (довтолгооны самбарын дараа)', hm.secondChancePts, aw.secondChancePts],
     ['Хамгийн их тэргүүлсэн зөрүү', hm.biggestLead, aw.biggestLead],

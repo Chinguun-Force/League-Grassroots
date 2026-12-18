@@ -39,6 +39,7 @@ const eventToRow = (e: GameEvent) => ({
   id: e.id, game_id: e.gameId, client_seq: e.clientSeq, period: e.period, clock: e.clock, type: e.type,
   team_id: e.teamId ?? null, player_id: e.playerId ?? null, player_in_id: e.playerInId ?? null, ref_id: e.refId ?? null,
   stat_key: e.statKey ?? null, delta: e.delta ?? null, reason: e.reason ?? null, request_id: e.requestId ?? null,
+  ...(e.tags ? { tags: e.tags } : {}),
 });
 
 const GAME_SELECT = '*, tournament:tournaments(name), home:teams!games_home_team_id_fkey(*), away:teams!games_away_team_id_fkey(*)';

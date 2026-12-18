@@ -50,4 +50,33 @@ describe('gameReport', () => {
     expect(r.teams[A].timeLeading).toBe(280 + 60);
     expect(r.teams[H].timeLeading).toBe(24 + 300);
   });
+
+  it('finds points off turnovers, in the paint and on the fast break', () => {
+    const start = [
+      ev({ type: 'period_start', clock: 360 }),
+      ev({ type: 'to', teamId: H, playerId: 'h1', clock: 260 }),
+      ev({ type: 'st', teamId: A, playerId: 'a2', clock: 260 }),
+    ];
+    const shot = ev({ type: 'p2', teamId: A, playerId: 'a1', clock: 250 }); // 2 off the turnover (created in order: events sort by sequence)
+    const tagged = [
+      ...start,
+      shot,
+      ev({ type: 'tag', refId: shot.id, tags: ['fastbreak'], clock: 250 }),
+      ev({ type: 'tag', refId: shot.id, tags: ['paint', 'fastbreak'], clock: 250 }), // latest wins
+      ev({ type: 'p3', teamId: H, playerId: 'h2', clock: 230 }), // not off a turnover
+      ev({ type: 'm2', teamId: A, playerId: 'a3', clock: 210 }),
+      ev({ type: 'dr', teamId: H, playerId: 'h3', clock: 208 }),
+      ev({ type: 'to', teamId: H, playerId: 'h3', clock: 200 }),
+      ev({ type: 'm2', teamId: A, playerId: 'a3', clock: 190 }),
+      ev({ type: 'or', teamId: A, playerId: 'a4', clock: 188 }),
+      ev({ type: 'p2', teamId: A, playerId: 'a4', clock: 186 }), // same possession after the turnover: off TO and second chance
+      ev({ type: 'p2', teamId: H, playerId: 'h4', clock: 170 }),
+    ];
+    const t = gameReport(tagged, roster, [H, A], 360, 4).teams;
+    expect(t[A].pointsOffTurnovers).toBe(4);
+    expect(t[H].pointsOffTurnovers).toBe(0);
+    expect(t[A].pointsInPaint).toBe(2);
+    expect(t[A].fastBreakPts).toBe(2);
+    expect(t[A].secondChancePts).toBe(2);
+  });
 });

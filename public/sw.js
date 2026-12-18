@@ -1,6 +1,6 @@
 // Minimal offline shell: pages and static files are served from cache when the gym Wi-Fi drops.
 // Game data itself is kept in IndexedDB by the app (src/lib/offline/queue.ts), not here.
-const CACHE = 'league-v9';
+const CACHE = 'league-v10';
 
 self.addEventListener('install', (event) => {
   event.waitUntil(caches.open(CACHE).then((c) => c.addAll(['/', '/login', '/favicon.ico', '/android-chrome-192x192.png'])).catch(() => {}));

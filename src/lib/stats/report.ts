@@ -9,6 +9,9 @@ export interface TeamReport {
   periodPts: number[]; // points scored in each period (index 0 = 1st)
   benchPts: number;
   secondChancePts: number;
+  pointsOffTurnovers: number;
+  pointsInPaint: number;
+  fastBreakPts: number;
   biggestLead: number;
   biggestRun: number;
   timeLeading: number; // seconds
@@ -44,7 +47,7 @@ export function gameReport(
   for (const t of teamIds) {
     teams[t] = {
       teamId: t, pts: state.teams[t]?.pts ?? 0, periodPts: Array(periods).fill(0), benchPts: 0, secondChancePts: 0,
-      biggestLead: 0, biggestRun: 0, timeLeading: 0, teamRebounds: state.teams[t]?.teamRebounds ?? 0,
+      pointsOffTurnovers: 0, pointsInPaint: 0, fastBreakPts: 0, biggestLead: 0, biggestRun: 0, timeLeading: 0, teamRebounds: state.teams[t]?.teamRebounds ?? 0,
     };
   }
   for (const p of Object.values(state.players)) {
@@ -56,6 +59,11 @@ export function gameReport(
   const plusMinus: Record<string, number> = {};
   const score: Record<string, number> = Object.fromEntries(teamIds.map((t) => [t, 0]));
   const secondChance: Record<string, boolean> = Object.fromEntries(teamIds.map((t) => [t, false]));
+  // possession that started from the other team's turnover
+  const offTurnover: Record<string, boolean> = Object.fromEntries(teamIds.map((t) => [t, false]));
+  // shot tags: the latest 'tag' event for a shot wins (an empty list clears it)
+  const tagsOf = new Map<string, string[]>();
+  for (const e of state.effective) if (e.type === 'tag' && e.refId) tagsOf.set(e.refId, e.tags ?? []);
   let leader: string | null = null; // team ahead, null when tied
   let lastLeader: string | null = null; // last team that was ahead
   let leadChanges = 0;
@@ -74,7 +82,7 @@ export function gameReport(
       continue;
     }
     if (t === 'period_start' || t === 'period_end') {
-      for (const k of teamIds) secondChance[k] = false;
+      for (const k of teamIds) { secondChance[k] = false; offTurnover[k] = false; }
       continue;
     }
     const team = e.teamId ?? (e.playerId ? teamOf[e.playerId] : undefined);
@@ -82,8 +90,9 @@ export function gameReport(
     const opp = OPP(teamIds, team);
 
     if (t === 'or') { secondChance[team] = true; continue; }
-    if (t === 'dr' || t === 'st') { secondChance[opp] = false; continue; }
-    if (t === 'to') { secondChance[team] = false; continue; }
+    if (t === 'dr') { secondChance[opp] = false; offTurnover[opp] = false; continue; }
+    if (t === 'st') { secondChance[opp] = false; offTurnover[opp] = false; offTurnover[team] = true; continue; }
+    if (t === 'to') { secondChance[team] = false; offTurnover[team] = false; offTurnover[opp] = true; continue; }
 
     const pts = MADE[t as PlayType];
     if (!pts) continue;
@@ -95,8 +104,13 @@ export function gameReport(
     score[team] += pts;
     teams[team].periodPts[e.period - 1] = (teams[team].periodPts[e.period - 1] ?? 0) + pts;
     if (secondChance[team]) teams[team].secondChancePts += pts;
-    if (t !== 'p1') secondChance[team] = false;
+    if (offTurnover[team]) teams[team].pointsOffTurnovers += pts;
+    const tags = tagsOf.get(e.id) ?? [];
+    if (t === 'p2' && tags.includes('paint')) teams[team].pointsInPaint += pts;
+    if (t !== 'p1' && tags.includes('fastbreak')) teams[team].fastBreakPts += pts;
+    if (t !== 'p1') { secondChance[team] = false; offTurnover[team] = false; }
     secondChance[opp] = false;
+    offTurnover[opp] = false;
     for (const pid of onCourt[team] ?? []) plusMinus[pid] = (plusMinus[pid] ?? 0) + pts;
     for (const pid of onCourt[opp] ?? []) plusMinus[pid] = (plusMinus[pid] ?? 0) - pts;
 
