@@ -81,3 +81,20 @@ export async function deleteGame(f: FormData) {
   revalidatePath(`/moderator/tournaments/${tid}`);
   back(`/moderator/tournaments/${tid}`, { ok: 'Тоглолт устгагдлаа' });
 }
+
+/** Live broadcast settings of one game: the video link (YouTube / Facebook / Cloudflare Stream) and the public page. */
+export async function setStream(f: FormData) {
+  await requireModerator();
+  const gameId = String(f.get('game_id') ?? '');
+  const tournamentId = String(f.get('tournament_id') ?? '');
+  const url = String(f.get('stream_url') ?? '').trim();
+  const isPublic = f.get('public_live') === 'on';
+  const back = `/moderator/tournaments/${tournamentId}`;
+  if (url && !/^https:\/\/\S+$/.test(url)) redirect(`${back}?err=${encodeURIComponent('Видео холбоос https:// -ээр эхлэх ёстой')}`);
+  const db = await supabaseServer();
+  const { error } = await db.from('games').update({ stream_url: url || null, public_live: isPublic }).eq('id', gameId);
+  if (error) redirect(`${back}?err=${encodeURIComponent(error.message)}`);
+  revalidatePath(back);
+  redirect(`${back}?ok=${encodeURIComponent(isPublic ? 'Шууд дамжуулалтын хуудас нээлттэй боллоо' : 'Шууд дамжуулалт хадгалагдлаа')}`);
+}
+

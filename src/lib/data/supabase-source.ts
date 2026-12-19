@@ -52,6 +52,11 @@ function check<T>(res: { data: T; error: { message: string } | null }): T {
 export class SupabaseSource implements DataSource {
   constructor(private db: SupabaseClient = supabaseBrowser()) {}
 
+  async pushClock(gameId: string, period: number, seconds: number, running: boolean): Promise<void> {
+    const { error } = await this.db.rpc('set_game_clock', { p_game: gameId, p_period: period, p_seconds: seconds, p_running: running });
+    if (error) throw new Error(error.message);
+  }
+
   async listMyGames(): Promise<Game[]> {
     const rows = check(await this.db.from('games').select(GAME_SELECT).order('starts_at'));
     return (rows as any[]).map(game);
