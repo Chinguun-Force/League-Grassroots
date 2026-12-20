@@ -3,6 +3,7 @@
 // Registrar: districts, schools, teams (classes) and children. Entered by hand until the Grassroots link is ready.
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
+import { matchSchool } from '@/lib/registry/schoolKey';
 import { requireRegistrar } from '@/lib/auth';
 import { supabaseServer } from '@/lib/supabase/server';
 import { supabaseAdmin } from '@/lib/supabase/admin';
@@ -43,23 +44,33 @@ export async function addTeam(f: FormData) {
   const db = await supabaseServer();
 
   // find or create the district and the school (hand-entered rows have no external_id)
-  let { data: dist } = await db.from('districts').select('id').eq('name', districtName).limit(1).maybeSingle();
+  // district: same name ignoring case and spacing
+  const { data: allDistricts } = await db.from('districts').select('id, name');
+  let dist = (allDistricts ?? []).find((d) => d.name.toLowerCase().replace(/\s+/g, ' ').trim() === districtName.toLowerCase().replace(/\s+/g, ' ').trim()) ?? null;
   if (!dist) {
-    const r = await db.from('districts').insert({ name: districtName }).select('id').single();
+    const r = await db.from('districts').insert({ name: districtName }).select('id, name').single();
     if (r.error) back('/registry', { err: r.error.message });
     dist = r.data;
   }
-  let { data: sch } = await db.from('schools').select('id').eq('district_id', dist!.id).eq('name', school).limit(1).maybeSingle();
+  // school: "17 сургууль" typed for an existing "Эрдэнэт 17-р сургууль" goes to that school instead of making a twin
+  const { data: districtSchools } = await db.from('schools').select('id, name').eq('district_id', dist!.id);
+  const { match, ambiguous } = matchSchool(school, districtSchools ?? []);
+  if (!match && ambiguous.length) {
+    back('/registry', { err: `«${school}» гэдэг нь ${ambiguous.map((x) => `«${x.name}»`).join(', ')}-ийн аль нь болохыг тодорхойлж чадсангүй. Сургуулийн нэрийг яг жагсаалтаас сонгоно уу.` });
+  }
+  let sch = match;
   if (!sch) {
-    const r = await db.from('schools').insert({ name: school, district_id: dist!.id, district: districtName }).select('id').single();
+    const r = await db.from('schools').insert({ name: school, district_id: dist!.id, district: dist!.name }).select('id, name').single();
     if (r.error) back('/registry', { err: r.error.message });
     sch = r.data;
   }
+  const schoolName = sch!.name;
+  const districtLabel = dist!.name;
   const dup = await db.from('teams').select('id').eq('school_id', sch!.id).eq('age_group', category).limit(1).maybeSingle();
-  if (dup.data) back(`/registry/teams/${dup.data.id}`, { err: `${school} ${category} баг аль хэдийн бүртгэлтэй байна. Хүүхдүүдийг энд нэмнэ үү.` });
+  if (dup.data) back(`/registry/teams/${dup.data.id}`, { err: `${schoolName} ${category} баг аль хэдийн бүртгэлтэй байна. Хүүхдүүдийг энд нэмнэ үү.` });
 
   const { data: team, error } = await db.from('teams').insert({
-    school, school_id: sch!.id, district: districtName, age_group: category, coach_name: str(f, 'coach_name') || null,
+    school: schoolName, school_id: sch!.id, district: districtLabel, age_group: category, coach_name: str(f, 'coach_name') || null,
   }).select('id').single();
   if (error) back('/registry', { err: error.message });
   if (kids.length) {
@@ -67,7 +78,8 @@ export async function addTeam(f: FormData) {
     if (p.error) back(`/registry/teams/${team!.id}`, { err: p.error.message });
   }
   revalidatePath('/registry');
-  back(`/registry/teams/${team!.id}`, { ok: `${districtName} · ${school} ${category} — ${kids.length} хүүхэдтэй баг нэмэгдлээ` });
+  const renamed = schoolName !== school ? ` («${school}» гэснийг бүртгэлтэй «${schoolName}»-д нэмлээ)` : '';
+  back(`/registry/teams/${team!.id}`, { ok: `${districtLabel} · ${schoolName} ${category} — ${kids.length} хүүхэдтэй баг нэмэгдлээ${renamed}` });
 }
 
 export async function updateTeam(f: FormData) {
