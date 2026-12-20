@@ -412,3 +412,17 @@ table.rep.periods { width: auto; min-width: 50%; margin-bottom: 4px; }
 .note.shotbar .sb-title { font-weight: 800; }
 .tagbtn.on { background: #10294A; color: #fff; border-color: #10294A; }
 .tagbtn.on::before { content: '✓ '; }
+
+/* registry: one row per school, four age columns per gender */
+.reg-gender { display: inline-grid; grid-template-columns: 1fr 1fr; min-width: 280px; }
+.reg-gender a { display: grid; place-items: center; text-align: center; }
+.reg-grid th:not(:first-child), .reg-grid td:not(:first-child) { text-align: center; width: 17%; }
+.reg-grid tr.reg-district td { background: var(--bg); font-weight: 800; font-size: 13px; color: var(--muted); letter-spacing: .02em; }
+.reg-grid td.reg-school { font-weight: 800; white-space: normal; }
+.reg-team { display: inline-flex; flex-direction: column; align-items: center; gap: 1px; padding: 6px 10px; border-radius: 10px; background: #E9F7EF; color: #0B3B22; min-width: 92px; }
+.reg-team b { font-size: 17px; } .reg-team b small { font-size: 11px; font-weight: 700; opacity: .7; }
+.reg-team span { font-size: 11px; font-weight: 700; opacity: .8; max-width: 130px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.reg-team.empty { background: #FFF6E5; color: #7A4A00; }
+.reg-team.over { background: #FDECEC; color: #912018; }
+.reg-add { display: inline-block; padding: 6px 10px; border-radius: 10px; border: 1.5px dashed #C3CCD8; color: var(--muted); font-weight: 800; font-size: 13px; }
+.reg-add:hover { border-color: #10294A; color: #10294A; }
