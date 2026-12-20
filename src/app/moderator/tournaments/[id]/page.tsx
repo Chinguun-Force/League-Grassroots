@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { supabaseServer } from '@/lib/supabase/server';
-import { addGuestTeam, assignStatistician, createGame, deleteGame, removeGuestTeam } from '../../actions';
+import { addGuestTeam, assignStatistician, createGame, deleteGame, removeGuestTeam, setStream } from '../../actions';
 import { CATEGORIES, categoryLabel } from '@/lib/league/categories';
 import { Flash } from '@/components/Flash';
 
@@ -93,7 +93,7 @@ export default async function TournamentPage({ params, searchParams }: { params:
 
       <div className="tablebox">
         <table className="box">
-          <thead><tr><th>Цаг</th><th>Ангилал</th><th>Тоглолт</th><th>Талбай</th><th>Төлөв</th><th>Статистикч</th><th></th></tr></thead>
+          <thead><tr><th>Цаг</th><th>Ангилал</th><th>Тоглолт</th><th>Талбай</th><th>Төлөв</th><th>Статистикч</th><th>Шууд дамжуулалт</th><th></th></tr></thead>
           <tbody>
             {(games ?? []).map((g) => (
               <tr key={g.id}>
@@ -114,6 +114,21 @@ export default async function TournamentPage({ params, searchParams }: { params:
                   </form>
                 </td>
                 <td>
+                  <form action={setStream} className="col" style={{ gap: 6, minWidth: 230 }}>
+                    <input type="hidden" name="game_id" value={g.id} />
+                    <input type="hidden" name="tournament_id" value={id} />
+                    <input name="stream_url" defaultValue={g.stream_url ?? ''} className="input" style={{ height: 38 }} placeholder="YouTube / Facebook холбоос" aria-label="Видео холбоос" inputMode="url" />
+                    <span className="row" style={{ gap: 8, flexWrap: 'wrap' }}>
+                      <label className="row" style={{ gap: 6, fontWeight: 700, fontSize: 13 }}>
+                        <input type="checkbox" name="public_live" defaultChecked={g.public_live} /> Нийтэд нээх
+                      </label>
+                      <Submit className="btn ghost small press" pending="…">Хадгалах</Submit>
+                      {g.public_live && <Link className="btn ghost small press" href={`/live/${g.id}`} target="_blank">Үзэх ↗</Link>}
+                      {g.public_live && <Link className="btn ghost small press" href={`/overlay/${g.id}`} target="_blank" title="OBS → Sources → Browser: энэ хаяг, 1920×1080">OBS ↗</Link>}
+                    </span>
+                  </form>
+                </td>
+                <td>
                   {g.status === 'scheduled' && (
                     <form action={deleteGame}>
                       <input type="hidden" name="game_id" value={g.id} />
@@ -124,7 +139,7 @@ export default async function TournamentPage({ params, searchParams }: { params:
                 </td>
               </tr>
             ))}
-            {!games?.length && <tr><td colSpan={7} className="muted">Тоглолт алга.</td></tr>}
+            {!games?.length && <tr><td colSpan={8} className="muted">Тоглолт алга.</td></tr>}
           </tbody>
         </table>
       </div>

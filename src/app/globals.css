@@ -413,6 +413,66 @@ table.rep.periods { width: auto; min-width: 50%; margin-bottom: 4px; }
 .tagbtn.on { background: #10294A; color: #fff; border-color: #10294A; }
 .tagbtn.on::before { content: '✓ '; }
 
+/* ── public live page ── */
+.livepage { max-width: 1200px; margin: 0 auto; padding: 12px 14px 32px; display: flex; flex-direction: column; gap: 12px; }
+.lv-top { display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; font-size: 13px; font-weight: 700; color: var(--muted); }
+.lv-back { color: var(--navy, #10294A); font-weight: 800; }
+.lv-score { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); grid-template-areas: "home mid away" "clock clock clock";
+  align-items: center; gap: 4px 12px; background: #10294A; color: #fff; border-radius: 18px; padding: 14px 16px; }
+.lv-team.home { grid-area: home; } .lv-team.away { grid-area: away; text-align: right; }
+.lv-team { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.lv-school { font-weight: 800; font-size: clamp(15px, 3.4vw, 22px); display: inline-flex; align-items: center; gap: 8px; min-width: 0; }
+.lv-team.away { align-items: flex-end; }
+.lv-team.away .lv-school { flex-direction: row-reverse; }
+.lv-school i { width: 12px; height: 12px; border-radius: 3px; flex: none; }
+.lv-meta { font-size: 12px; opacity: .75; font-weight: 700; }
+.lv-mid { grid-area: mid; display: flex; align-items: baseline; gap: 8px; font-variant-numeric: tabular-nums; }
+.lv-mid b { font-size: clamp(36px, 9vw, 64px); line-height: 1; } .lv-mid span { font-size: 28px; opacity: .6; }
+.lv-clock { grid-area: clock; display: flex; justify-content: center; gap: 10px; align-items: center; font-weight: 800; font-variant-numeric: tabular-nums; }
+.lv-status { font-size: 11px; font-weight: 800; letter-spacing: .06em; padding: 3px 8px; border-radius: 999px; background: rgba(255,255,255,.15); }
+.lv-status.live { background: #D92D20; color: #fff; }
+.lv-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+@media (min-width: 960px) { .lv-grid { grid-template-columns: minmax(0, 1.6fr) minmax(320px, 1fr); align-items: start; } }
+.lv-video { display: flex; flex-direction: column; gap: 8px; }
+.lv-frame { position: relative; aspect-ratio: 16 / 9; background: #000; border-radius: 14px; overflow: hidden; }
+.lv-frame iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+.lv-novideo { aspect-ratio: 16 / 6; display: grid; place-items: center; text-align: center; padding: 16px; background: #fff; border-radius: 14px; color: var(--muted); font-weight: 700; }
+.lv-ext { font-size: 12px; font-weight: 700; color: var(--muted); align-self: flex-end; }
+.lv-periods { border-collapse: collapse; background: #fff; border-radius: 12px; overflow: hidden; font-variant-numeric: tabular-nums; font-size: 14px; }
+.lv-periods th, .lv-periods td { padding: 6px 10px; text-align: center; border-bottom: 1px solid #EEF1F5; }
+.lv-periods td:first-child { text-align: left; font-weight: 800; }
+.lv-side { background: #fff; border-radius: 16px; padding: 10px; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.lv-tabs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.lv-tabs button { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lv-plays { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.lv-plays li { display: grid; grid-template-columns: 10px minmax(0, 1fr) auto; gap: 8px; align-items: center; padding: 8px 4px; border-bottom: 1px solid #EEF1F5; font-size: 14px; }
+.lv-plays li.scored span { font-weight: 800; }
+.lv-plays li i { width: 8px; height: 8px; border-radius: 2px; }
+.lv-plays li small { color: var(--muted); font-size: 12px; white-space: nowrap; }
+.lv-box td:first-child { font-weight: 800; white-space: nowrap; }
+.lv-on { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: #22A35A; margin-right: 6px; vertical-align: middle; }
+.lv-foot { text-align: center; font-size: 12px; color: var(--muted); }
+.lv-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.lv-list a { display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-areas: "st teams" "st meta"; gap: 2px 12px; align-items: center; background: #fff; border-radius: 14px; padding: 12px 14px; }
+.lv-list .lv-status { grid-area: st; background: #E6EBF2; color: #10294A; } .lv-list .lv-status.live { background: #D92D20; color: #fff; }
+.lv-l-teams { grid-area: teams; font-weight: 800; } .lv-list .muted { grid-area: meta; font-size: 13px; }
+
+/* ── OBS overlay (1920×1080 browser source, transparent) ── */
+.ov { position: fixed; left: 48px; display: flex; flex-direction: column; gap: 4px; font-family: inherit; }
+.ov-bottom { bottom: 48px; } .ov-top { top: 48px; }
+.ov-bug { display: grid; grid-template-columns: auto auto auto; grid-template-areas: "home away clock" "fouls fouls fouls"; background: #10294A; color: #fff;
+  border-radius: 10px; overflow: hidden; box-shadow: 0 6px 24px rgba(0,0,0,.45); font-variant-numeric: tabular-nums; }
+.ov-t { display: flex; align-items: center; gap: 12px; padding: 10px 18px; min-width: 260px; font-size: 26px; font-weight: 800; }
+.ov-t.home { grid-area: home; } .ov-t.away { grid-area: away; border-left: 2px solid rgba(255,255,255,.15); }
+.ov-t i { width: 10px; align-self: stretch; border-radius: 3px; } .ov-t.home i { background: #fff; } .ov-t.away i { background: #F08A4B; }
+.ov-n { flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 300px; }
+.ov-t b { font-size: 40px; min-width: 56px; text-align: right; }
+.ov-c { grid-area: clock; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 6px 22px; background: #0B1C33; font-weight: 800; font-size: 18px; }
+.ov-c b { font-size: 34px; }
+.ov-f { grid-area: fouls; display: grid; grid-template-columns: 1fr 1fr; background: #0B1C33; font-size: 15px; font-weight: 700; opacity: .9; }
+.ov-f span { padding: 3px 18px; }
+.ov-brand { align-self: flex-start; background: #F08A4B; color: #10294A; font-weight: 800; font-size: 14px; letter-spacing: .08em; padding: 3px 12px; border-radius: 6px; }
+
 /* registry: one row per school, four age columns per gender */
 .reg-gender { display: inline-grid; grid-template-columns: 1fr 1fr; min-width: 280px; }
 .reg-gender a { display: grid; place-items: center; text-align: center; }

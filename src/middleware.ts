@@ -23,8 +23,10 @@ export async function middleware(request: NextRequest) {
 
   const { data: { user } } = await supabase.auth.getUser();
   const isLogin = request.nextUrl.pathname.startsWith('/login');
+  // the public live page, the OBS overlay and their data need no sign-in (only games marked public are served)
+  const isPublic = /^\/(live|overlay|api\/live)(\/|$)/.test(request.nextUrl.pathname);
 
-  if (!user && !isLogin) {
+  if (!user && !isLogin && !isPublic) {
     const url = request.nextUrl.clone();
     url.pathname = '/login';
     return NextResponse.redirect(url);

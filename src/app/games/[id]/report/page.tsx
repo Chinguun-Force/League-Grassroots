@@ -125,7 +125,7 @@ export default async function GameReportPage({ params }: { params: P }) {
         <header className="rep-head">
           <div className="col" style={{ gap: 2 }}>
             <span className="rep-small">{tour?.name ?? 'Grassroots League'}</span>
-            <span className="rep-small">{g.age_group} · {categoryLabel(g.age_group)}{g.court ? ` · ${g.court}` : ''}{tour?.venue ? ` · ${tour.venue}` : ''}</span>
+            <span className="rep-small">{categoryLabel(g.age_group)}{g.court ? ` · ${g.court}` : ''}{tour?.venue ? ` · ${tour.venue}` : ''}</span>
             <span className="rep-small">{fmtDateTime(g.starts_at)}</span>
           </div>
           <div className="rep-title">

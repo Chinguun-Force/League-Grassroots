@@ -91,6 +91,8 @@ export function useGame(gameId: string) {
   const saveClock = useCallback((c: ClockState) => {
     setClockState(c);
     try { localStorage.setItem(clockKey(gameId), JSON.stringify(c)); } catch { /* private mode */ }
+    // share it with the live page / OBS overlay; offline or not yet migrated → the device clock still works
+    data().pushClock(gameId, c.period, c.clock, c.running).catch(() => {});
   }, [gameId]);
 
   const clockNow = clock.running ? Math.max(0, clock.clock - Math.floor((Date.now() - clock.at) / 1000)) : clock.clock;

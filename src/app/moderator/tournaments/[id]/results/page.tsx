@@ -42,7 +42,7 @@ export default async function ResultsPage({ params }: { params: P }) {
         const byAvg = [...ps].sort((a, b) => perGame(b.pts, b.games) - perGame(a.pts, a.games) || b.pts - a.pts);
         return (
           <section key={ag} className="card col" style={{ gap: 12 }}>
-            <strong style={{ fontSize: 19 }}>{ag} · {categoryLabel(ag)}</strong>
+            <strong style={{ fontSize: 19 }}>{categoryLabel(ag)}</strong>
             <div className="tablebox">
               <table className="box">
                 <thead><tr><th>#</th><th>Баг</th><th>Т</th><th>Х</th><th>Хж</th><th>Авсан</th><th>Алдсан</th><th>±</th><th>Оноо</th></tr></thead>

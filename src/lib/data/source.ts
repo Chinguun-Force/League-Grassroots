@@ -19,5 +19,8 @@ export interface DataSource {
   remindCoach(gameId: string, teamId: string): Promise<void>;
 
   answerRequest(requestId: string, status: 'applied' | 'rejected', answer: string): Promise<CorrectionRequest>;
+
+  /** Report the game clock to the server (for the public live page and the OBS overlay). Best effort. */
+  pushClock(gameId: string, period: number, seconds: number, running: boolean): Promise<void>;
 }
 

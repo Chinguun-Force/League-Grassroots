@@ -176,6 +176,14 @@ latest `tag` event for a shot is its tag list (`[]` clears). The statistician se
 follows a made 2/3. The official game report (`/games/<id>/report`) reads them for points in the paint and
 fast-break points; points off turnovers are computed from `to`/`st` events without tags.
 
+### Live broadcast (migration 0010)
+`games.stream_url` (YouTube / Facebook / Cloudflare Stream link), `games.public_live` (moderator opts a game in),
+and the game clock on the server: `clock_period`, `clock_seconds`, `clock_running`, `clock_at` (server time).
+The statistician's device calls `set_game_clock()` whenever the clock starts, stops or is set by hand.
+Public, no sign-in: `/live` (today's public games), `/live/<id>` (video + score + plays + box score),
+`/overlay/<id>` (transparent OBS scoreboard, `?pos=top`), all fed by `/api/live/<id>` (CDN-cached ~1 s,
+served only when `public_live`).
+
 ### Guest teams (migration 0011)
 `tournament_teams (tournament_id, team_id)`: a team from another district invited into a tournament. The team
 keeps its district (so it still belongs to its own district's tournament); the moderator's tournament page lists
