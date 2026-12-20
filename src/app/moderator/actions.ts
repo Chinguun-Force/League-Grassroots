@@ -41,10 +41,14 @@ export async function createGame(f: FormData) {
   if (!date || !time) back(path, { err: 'Огноо, цагаа оруулна уу' });
   const db = await supabaseServer();
   const { data: teams } = await db.from('teams').select('id, age_group, school:schools(district_id)').in('id', [home, away]);
-  const { data: tds } = await db.from('tournament_districts').select('district_id').eq('tournament_id', tid);
+  const [{ data: tds }, { data: guests }] = await Promise.all([
+    db.from('tournament_districts').select('district_id').eq('tournament_id', tid),
+    db.from('tournament_teams').select('team_id').eq('tournament_id', tid),
+  ]);
   const allowed = new Set((tds ?? []).map((x) => x.district_id));
+  const guestIds = new Set((guests ?? []).map((x) => x.team_id));
   /* eslint-disable-next-line @typescript-eslint/no-explicit-any */
-  if ((teams ?? []).some((t: any) => !allowed.has(t.school?.district_id))) back(path, { err: 'Баг энэ тэмцээний тойрогт хамаарахгүй байна' });
+  if ((teams ?? []).some((t: any) => !allowed.has(t.school?.district_id) && !guestIds.has(t.id))) back(path, { err: 'Баг энэ тэмцээний тойрогт хамаарахгүй байна. Өөр тойргийн багийг эхлээд «Зочин баг»-аар нэмнэ үү' });
   const cats = new Set((teams ?? []).map((t) => t.age_group));
   if (cats.size !== 1) back(path, { err: 'Хоёр баг нэг ангилалд (жишээ нь U13B) байх ёстой' });
   const category = [...cats][0];
@@ -80,4 +84,29 @@ export async function deleteGame(f: FormData) {
   if (error) back(`/moderator/tournaments/${tid}`, { err: error.message });
   revalidatePath(`/moderator/tournaments/${tid}`);
   back(`/moderator/tournaments/${tid}`, { ok: 'Тоглолт устгагдлаа' });
+}
+
+/** Invite a team from another district into this tournament (it keeps its own district). */
+export async function addGuestTeam(f: FormData) {
+  await requireModerator();
+  const tid = str(f, 'tournament_id'), team = str(f, 'team_id');
+  const path = `/moderator/tournaments/${tid}`;
+  if (!team) back(path, { err: 'Баг сонгоно уу' });
+  const db = await supabaseServer();
+  const { error } = await db.from('tournament_teams').upsert({ tournament_id: tid, team_id: team });
+  if (error) back(path, { err: error.message });
+  revalidatePath(path);
+  back(path, { ok: 'Зочин баг нэмэгдлээ' });
+}
+
+/** Remove a guest team (games it already has stay). */
+export async function removeGuestTeam(f: FormData) {
+  await requireModerator();
+  const tid = str(f, 'tournament_id'), team = str(f, 'team_id');
+  const path = `/moderator/tournaments/${tid}`;
+  const db = await supabaseServer();
+  const { error } = await db.from('tournament_teams').delete().eq('tournament_id', tid).eq('team_id', team);
+  if (error) back(path, { err: error.message });
+  revalidatePath(path);
+  back(path, { ok: 'Зочин багийг хаслаа' });
 }

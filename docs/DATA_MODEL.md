@@ -175,3 +175,8 @@ erDiagram
 latest `tag` event for a shot is its tag list (`[]` clears). The statistician sets them from the bar that
 follows a made 2/3. The official game report (`/games/<id>/report`) reads them for points in the paint and
 fast-break points; points off turnovers are computed from `to`/`st` events without tags.
+
+### Guest teams (migration 0011)
+`tournament_teams (tournament_id, team_id)`: a team from another district invited into a tournament. The team
+keeps its district (so it still belongs to its own district's tournament); the moderator's tournament page lists
+guests next to the district teams, and `createGame` accepts them.

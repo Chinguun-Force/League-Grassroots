@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { supabaseServer } from '@/lib/supabase/server';
-import { assignStatistician, createGame, deleteGame } from '../../actions';
+import { addGuestTeam, assignStatistician, createGame, deleteGame, removeGuestTeam } from '../../actions';
 import { CATEGORIES, categoryLabel } from '@/lib/league/categories';
 import { Flash } from '@/components/Flash';
 
@@ -25,13 +25,24 @@ export default async function TournamentPage({ params, searchParams }: { params:
   const districts = (tds ?? []).map((x: any) => ({ name: x.districts?.name as string, schools: ((x.districts?.schools ?? []) as { id: string; name: string }[]).sort((a, b) => a.name.localeCompare(b.name, 'mn', { numeric: true })) }))
     .sort((a, b) => a.name.localeCompare(b.name, 'mn'));
   const schoolIds = districts.flatMap((d) => d.schools.map((s) => s.id));
-  const [{ data: games }, { data: teams }, { data: stats }] = await Promise.all([
+  const [{ data: games }, { data: districtTeams }, { data: stats }, { data: guestRows }, { data: allTeams }] = await Promise.all([
     db.from('games').select('*, home:teams!games_home_team_id_fkey(school, age_group), away:teams!games_away_team_id_fkey(school)').eq('tournament_id', id).order('starts_at'),
     db.from('teams').select('id, school, age_group, coach_name').eq('age_group', cat).in('school_id', schoolIds.length ? schoolIds : ['00000000-0000-0000-0000-000000000000']).order('school'),
     db.from('profiles').select('id, full_name, active').eq('role', 'statistician').order('full_name'),
+    db.from('tournament_teams').select('team_id').eq('tournament_id', id),
+    db.from('teams').select('id, school, school_id, age_group, coach_name, district').order('school'),
   ]);
   const activeStats = (stats ?? []).filter((s) => s.active);
-  teams?.sort((a, b) => a.school.localeCompare(b.school, 'mn', { numeric: true }));
+  // guest teams: from other districts, invited into this tournament
+  const inDistrict = new Set(schoolIds);
+  const guestIds = new Set((guestRows ?? []).map((x) => x.team_id));
+  const guests = (allTeams ?? []).filter((tm) => guestIds.has(tm.id));
+  const guestCandidates = (allTeams ?? []).filter((tm) => !guestIds.has(tm.id) && !inDistrict.has(tm.school_id));
+  const teams = [
+    ...(districtTeams ?? []),
+    ...guests.filter((tm) => tm.age_group === cat).map((tm) => ({ ...tm, school: `${tm.school} (зочин${tm.district ? ` · ${tm.district}` : ''})` })),
+  ];
+  teams.sort((a, b) => a.school.localeCompare(b.school, 'mn', { numeric: true }));
 
   return (
     <div className="col" style={{ gap: 18 }}>
@@ -53,6 +64,30 @@ export default async function TournamentPage({ params, searchParams }: { params:
           </div>
         ))}
         {!districts.length && <span className="muted">Тойрог сонгоогүй тэмцээн.</span>}
+        <div className="col" style={{ gap: 6, marginTop: 6 }}>
+          <span className="label">ЗОЧИН БАГ · өөр тойргоос урьсан</span>
+          <div className="row" style={{ flexWrap: 'wrap', gap: 6 }}>
+            {guests.map((tm) => (
+              <form key={tm.id} action={removeGuestTeam} className="tag soon row" style={{ gap: 6 }}>
+                <input type="hidden" name="tournament_id" value={id} />
+                <input type="hidden" name="team_id" value={tm.id} />
+                <span>{tm.school} · {tm.age_group}{tm.district ? ` · ${tm.district}` : ''}</span>
+                <Submit className="btn small press" style={{ background: 'transparent', padding: '0 4px', height: 22 }} aria-label={`${tm.school} зочин багийг хасах`} pending="…">✕</Submit>
+              </form>
+            ))}
+            {!guests.length && <span className="muted" style={{ fontSize: 13 }}>Зочин баг алга.</span>}
+          </div>
+          {!!guestCandidates.length && (
+            <form action={addGuestTeam} className="row" style={{ gap: 8, flexWrap: 'wrap' }}>
+              <input type="hidden" name="tournament_id" value={id} />
+              <select name="team_id" className="input" required defaultValue="" style={{ maxWidth: 420 }} aria-label="Зочин баг">
+                <option value="" disabled>Өөр тойргийн баг сонгох</option>
+                {guestCandidates.map((tm) => <option key={tm.id} value={tm.id}>{tm.school} · {tm.age_group}{tm.district ? ` · ${tm.district}` : ''}</option>)}
+              </select>
+              <Submit className="btn ghost small press" pending="Нэмж байна…">Зочноор нэмэх</Submit>
+            </form>
+          )}
+        </div>
       </section>
       <Flash ok={msg.ok} err={msg.err} />
 
@@ -101,8 +136,8 @@ export default async function TournamentPage({ params, searchParams }: { params:
             <Link key={c} href={`/moderator/tournaments/${id}?cat=${c}`} className={`chip press ${c === cat ? 'on' : ''}`} style={{ display: 'inline-flex', alignItems: 'center' }}>{c}</Link>
           ))}
         </div>
-        <span className="muted" style={{ fontSize: 13 }}>{categoryLabel(cat)} · эдгээр тойргийн {teams?.length ?? 0} баг (анги)</span>
-        {(teams?.length ?? 0) < 2 ? (
+        <span className="muted" style={{ fontSize: 13 }}>{categoryLabel(cat)} · {teams.length} баг (зочин багийг оролцуулаад)</span>
+        {teams.length < 2 ? (
           <div className="note amber">Энэ ангилалд 2-оос цөөн баг байна. <Link href="/registry" style={{ textDecoration: 'underline' }}>Сургууль, баг, тамирчид</Link> хэсэгт бүртгэлийн ажилтан нэмнэ.</div>
         ) : (
           <form action={createGame} className="col">
@@ -111,13 +146,13 @@ export default async function TournamentPage({ params, searchParams }: { params:
               <label className="col" style={{ gap: 6, fontWeight: 800 }}>Баг 1 (гэрийн)
                 <select name="home_team_id" className="input" required defaultValue="">
                   <option value="" disabled>Сонгох</option>
-                  {teams!.map((tm) => <option key={tm.id} value={tm.id}>{tm.school}{tm.coach_name ? ` · ${tm.coach_name}` : ''}</option>)}
+                  {teams.map((tm) => <option key={tm.id} value={tm.id}>{tm.school}{tm.coach_name ? ` · ${tm.coach_name}` : ''}</option>)}
                 </select>
               </label>
               <label className="col" style={{ gap: 6, fontWeight: 800 }}>Баг 2
                 <select name="away_team_id" className="input" required defaultValue="">
                   <option value="" disabled>Сонгох</option>
-                  {teams!.map((tm) => <option key={tm.id} value={tm.id}>{tm.school}{tm.coach_name ? ` · ${tm.coach_name}` : ''}</option>)}
+                  {teams.map((tm) => <option key={tm.id} value={tm.id}>{tm.school}{tm.coach_name ? ` · ${tm.coach_name}` : ''}</option>)}
                 </select>
               </label>
               <label className="col" style={{ gap: 6, fontWeight: 800 }}>Огноо<input className="input" type="date" name="date" required defaultValue={t.starts_on ?? ''} /></label>
