@@ -183,3 +183,8 @@ The statistician's device calls `set_game_clock()` whenever the clock starts, st
 Public, no sign-in: `/live` (today's public games), `/live/<id>` (video + score + plays + box score),
 `/overlay/<id>` (transparent OBS scoreboard, `?pos=top`), all fed by `/api/live/<id>` (CDN-cached ~1 s,
 served only when `public_live`).
+
+### Guest teams (migration 0011)
+`tournament_teams (tournament_id, team_id)`: a team from another district invited into a tournament. The team
+keeps its district (so it still belongs to its own district's tournament); the moderator's tournament page lists
+guests next to the district teams, and `createGame` accepts them.
