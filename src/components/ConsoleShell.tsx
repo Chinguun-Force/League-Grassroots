@@ -7,7 +7,8 @@ import { Submit } from './Submit';
 
 const SECTIONS = [
   { href: '/admin/users', label: 'Хэрэглэгчид', roles: ['super_admin'] },
-  { href: '/moderator/tournaments', label: 'Тэмцээн', roles: ['super_admin', 'moderator'] },
+  { href: '/', label: 'Оноо бүртгэх', roles: ['statistician'] },
+  { href: '/moderator/tournaments', label: 'Тэмцээн, тоглолтын хуваарь', roles: ['super_admin', 'moderator', 'statistician'] },
   { href: '/registry', label: 'Сургууль, баг, тамирчид', roles: ['super_admin', 'registrar'] },
 ] as const;
 

@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { supabaseServer } from '@/lib/supabase/server';
-import { requireModerator } from '@/lib/auth';
+import { requireRole } from '@/lib/auth';
 import { loadResults, WIN_POINTS, LOSS_POINTS, LEADER_STATS, leaders, perGame, pctOf } from '@/lib/league/results';
 import { categoryLabel } from '@/lib/league/categories';
 import { fmtDayTime } from '@/lib/format';
@@ -10,7 +10,7 @@ type P = Promise<{ id: string }>;
 const STATUS: Record<string, string> = { scheduled: 'Удахгүй', live: 'Явагдаж байна', final: 'Дууссан' };
 
 export default async function ResultsPage({ params }: { params: P }) {
-  await requireModerator();
+  await requireRole('moderator', 'statistician');
   const { id } = await params;
   const db = await supabaseServer();
   const { data: t } = await db.from('tournaments').select('id, name, venue').eq('id', id).maybeSingle();

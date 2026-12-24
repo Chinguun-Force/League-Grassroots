@@ -83,3 +83,20 @@ begin
 end $$;
 revoke execute on function public.stat_update_player(uuid, text, int) from public, anon;
 grant execute on function public.stat_update_player(uuid, text, int) to authenticated;
+
+-- Statisticians schedule games themselves: add, edit, delete (not yet started) games in tournaments the moderator made.
+create policy "statistician schedules" on public.games for insert to authenticated with check (public.is_statistician());
+create policy "statistician edits" on public.games for update to authenticated
+  using (public.is_statistician()) with check (public.is_statistician());
+create policy "statistician deletes scheduled" on public.games for delete to authenticated
+  using (public.is_statistician() and status = 'scheduled');
+
+-- Names of active statisticians, for the "who scores this game" picker (profiles stay private otherwise)
+create or replace function public.list_statisticians() returns table (id uuid, full_name text)
+language sql stable security definer set search_path = public as $$
+  select p.id, p.full_name from public.profiles p
+   where p.role = 'statistician' and p.active and (public.is_statistician() or public.is_moderator())
+   order by p.full_name;
+$$;
+revoke execute on function public.list_statisticians() from public, anon;
+grant execute on function public.list_statisticians() to authenticated;

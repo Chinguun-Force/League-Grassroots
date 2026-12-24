@@ -11,7 +11,7 @@ const mins = (s: number) => (s / 60).toFixed(1);
 export async function GET(_req: Request, { params }: { params: Promise<{ id: string; kind: string }> }) {
   const { id, kind } = await params;
   const me = await currentProfile();
-  if (!me || !me.active || (me.role !== 'moderator' && me.role !== 'super_admin')) {
+  if (!me || !me.active || (me.role !== 'moderator' && me.role !== 'super_admin' && me.role !== 'statistician')) {
     return NextResponse.json({ error: 'Эрх хүрэхгүй' }, { status: 403 });
   }
   const db = await supabaseServer();

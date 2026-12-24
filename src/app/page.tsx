@@ -79,6 +79,7 @@ export default function GamesPage() {
           <h1 className="title" style={{ fontSize: 22 }}>Сайн байна уу{name ? `, ${name}` : ''}</h1>
           {!games && !error && <Skel dark w={160} h={14} />}
           {tournament && <small style={{ fontSize: 14 }}>{tournament}</small>}
+          <Link href="/moderator/tournaments" className="btn small press" style={{ alignSelf: 'flex-start', marginTop: 6, background: '#fff', color: '#10294A' }}>Тоглолтын хуваарь · нэмэх, засах</Link>
         </div>
       </header>
 

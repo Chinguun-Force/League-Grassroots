@@ -1,7 +1,8 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { supabaseServer } from '@/lib/supabase/server';
-import { addGuestTeam, assignStatistician, createGame, deleteGame, removeGuestTeam, setStream } from '../../actions';
+import { addGuestTeam, assignStatistician, createGame, deleteGame, removeGuestTeam, setStream, updateGame } from '../../actions';
+import { currentProfile } from '@/lib/auth';
 import { CATEGORIES, categoryLabel } from '@/lib/league/categories';
 import { Flash } from '@/components/Flash';
 
@@ -10,11 +11,17 @@ type SP = Promise<{ ok?: string; err?: string; cat?: string }>;
 
 import { fmtDayTime } from '@/lib/format';
 import { Submit } from '@/components/Submit';
+/** Date / time of a timestamp in Ulaanbaatar (UTC+8), for the edit form. */
+const ub = (iso: string) => new Date(new Date(iso).getTime() + 8 * 3600_000).toISOString();
+const ubDate = (iso: string) => ub(iso).slice(0, 10);
+const ubTime = (iso: string) => ub(iso).slice(11, 16);
 const STATUS: Record<string, string> = { scheduled: 'Удахгүй', live: 'Явагдаж байна', final: 'Дууссан' };
 
 export default async function TournamentPage({ params, searchParams }: { params: P; searchParams: SP }) {
   const { id } = await params;
   const msg = await searchParams;
+  const me = await currentProfile();
+  const isMod = me?.role === 'moderator' || me?.role === 'super_admin';
   const db = await supabaseServer();
   const { data: t } = await db.from('tournaments').select('*').eq('id', id).maybeSingle();
   if (!t) notFound();
@@ -28,11 +35,11 @@ export default async function TournamentPage({ params, searchParams }: { params:
   const [{ data: games }, { data: districtTeams }, { data: stats }, { data: guestRows }, { data: allTeams }] = await Promise.all([
     db.from('games').select('*, home:teams!games_home_team_id_fkey(school, age_group), away:teams!games_away_team_id_fkey(school)').eq('tournament_id', id).order('starts_at'),
     db.from('teams').select('id, school, age_group, coach_name').eq('age_group', cat).in('school_id', schoolIds.length ? schoolIds : ['00000000-0000-0000-0000-000000000000']).order('school'),
-    db.from('profiles').select('id, full_name, active').eq('role', 'statistician').order('full_name'),
+    db.rpc('list_statisticians'),
     db.from('tournament_teams').select('team_id').eq('tournament_id', id),
     db.from('teams').select('id, school, school_id, age_group, coach_name, district').order('school'),
   ]);
-  const activeStats = (stats ?? []).filter((s) => s.active);
+  const activeStats = (stats ?? []) as { id: string; full_name: string }[];
   // guest teams: from other districts, invited into this tournament
   const inDistrict = new Set(schoolIds);
   const guestIds = new Set((guestRows ?? []).map((x) => x.team_id));
@@ -72,12 +79,12 @@ export default async function TournamentPage({ params, searchParams }: { params:
                 <input type="hidden" name="tournament_id" value={id} />
                 <input type="hidden" name="team_id" value={tm.id} />
                 <span>{tm.school} · {tm.age_group}{tm.district ? ` · ${tm.district}` : ''}</span>
-                <Submit className="btn small press" style={{ background: 'transparent', padding: '0 4px', height: 22 }} aria-label={`${tm.school} зочин багийг хасах`} pending="…">✕</Submit>
+                {isMod && <Submit className="btn small press" style={{ background: 'transparent', padding: '0 4px', height: 22 }} aria-label={`${tm.school} зочин багийг хасах`} pending="…">✕</Submit>}
               </form>
             ))}
             {!guests.length && <span className="muted" style={{ fontSize: 13 }}>Зочин баг алга.</span>}
           </div>
-          {!!guestCandidates.length && (
+          {isMod && !!guestCandidates.length && (
             <form action={addGuestTeam} className="row" style={{ gap: 8, flexWrap: 'wrap' }}>
               <input type="hidden" name="tournament_id" value={id} />
               <select name="team_id" className="input" required defaultValue="" style={{ maxWidth: 420 }} aria-label="Зочин баг">
@@ -129,6 +136,19 @@ export default async function TournamentPage({ params, searchParams }: { params:
                   </form>
                 </td>
                 <td>
+                  {g.status === 'scheduled' && (
+                    <details style={{ marginBottom: 6 }}>
+                      <summary className="btn ghost small press" style={{ listStyle: 'none' }}>Засах</summary>
+                      <form action={updateGame} className="col" style={{ gap: 6, marginTop: 6, minWidth: 190 }}>
+                        <input type="hidden" name="game_id" value={g.id} />
+                        <input type="hidden" name="tournament_id" value={id} />
+                        <input className="input" style={{ height: 38 }} type="date" name="date" required defaultValue={ubDate(g.starts_at)} aria-label="Огноо" />
+                        <input className="input" style={{ height: 38 }} type="time" name="time" required defaultValue={ubTime(g.starts_at)} aria-label="Цаг" />
+                        <input className="input" style={{ height: 38 }} name="court" defaultValue={g.court ?? ''} placeholder="Талбай" aria-label="Талбай" />
+                        <Submit className="btn dark small press" pending="Хадгалж байна…">Хадгалах</Submit>
+                      </form>
+                    </details>
+                  )}
                   {g.status === 'scheduled' && (
                     <form action={deleteGame}>
                       <input type="hidden" name="game_id" value={g.id} />

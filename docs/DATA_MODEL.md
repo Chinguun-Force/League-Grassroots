@@ -197,3 +197,6 @@ person and for every statistician. The one-device lock stays: `heartbeat` / `set
 2 minutes, and `games.locked_by` + `game_lock_holder(g, device)` let the app warn "X is scoring this game right now".
 `stat_update_player(player, name, jersey)` lets statisticians (and registrars) fix a name or number; the number is copied to
 rosters of games not yet final.
+Statisticians also schedule games: insert/update games, delete games still `scheduled` (RLS), through the tournament
+screens (`/moderator/tournaments/*`, open to moderators and statisticians). Creating tournaments and guest teams stays
+with moderators. `list_statisticians()` gives the names for the "who scores this game" picker.

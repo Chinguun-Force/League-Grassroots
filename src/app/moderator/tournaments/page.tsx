@@ -2,12 +2,15 @@ import Link from 'next/link';
 import { supabaseServer } from '@/lib/supabase/server';
 import { createTournament } from '../actions';
 import { Flash } from '@/components/Flash';
+import { currentProfile } from '@/lib/auth';
 import { Submit } from '@/components/Submit';
 
 type SP = Promise<{ ok?: string; err?: string }>;
 
 export default async function Tournaments({ searchParams }: { searchParams: SP }) {
   const msg = await searchParams;
+  const me = await currentProfile();
+  const canCreate = me?.role === 'moderator' || me?.role === 'super_admin';
   const db = await supabaseServer();
   const [{ data: list }, { data: districts }] = await Promise.all([
     db.from('tournaments').select('*, games(count), tournament_districts(districts(name))').order('starts_on', { ascending: false }),
@@ -30,11 +33,13 @@ export default async function Tournaments({ searchParams }: { searchParams: SP }
                 <td>{t.games?.[0]?.count ?? 0}</td>
               </tr>
             ))}
-            {!list?.length && <tr><td colSpan={5} className="muted">Тэмцээн алга. Доор шинээр үүсгэнэ үү.</td></tr>}
+            {!list?.length && <tr><td colSpan={5} className="muted">{canCreate ? 'Тэмцээн алга. Доор шинээр үүсгэнэ үү.' : 'Тэмцээн алга. Модератор тэмцээн үүсгэсний дараа энд тоглолтоо нэмнэ.'}</td></tr>}
           </tbody>
         </table>
       </div>
 
+      {!canCreate && <div className="note info">Тэмцээн дээр дарж тоглолт нэмэх, цаг, талбайг засах, статистикч оноох боломжтой. Шинэ тэмцээнийг модератор үүсгэнэ.</div>}
+      {canCreate && (
       <form action={createTournament} className="card col" style={{ maxWidth: 720 }}>
         <strong style={{ fontSize: 17 }}>Шинэ тэмцээн</strong>
         <label className="col" style={{ gap: 6, fontWeight: 800 }}>Нэр<input className="input" name="name" required placeholder="Өвлийн аварга 2026" /></label>
@@ -57,6 +62,7 @@ export default async function Tournaments({ searchParams }: { searchParams: SP }
         </fieldset>
         <Submit className="btn dark press" style={{ alignSelf: 'flex-start' }} disabled={!districts?.length} pending="Үүсгэж байна…">Тэмцээн үүсгэх</Submit>
       </form>
+      )}
     </div>
   );
 }
