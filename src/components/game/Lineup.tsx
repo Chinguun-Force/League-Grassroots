@@ -7,12 +7,16 @@ import type { RosterEntry, Team } from '@/lib/types';
 import { Star } from '../icons';
 import { TopBar, type ScreenProps } from './GameScreen';
 import { CourtBoard } from './CourtBoard';
+import { PlayerEditSheet } from './PlayerEditSheet';
+import type { Player } from '@/lib/types';
 
 export function Lineup({ g, setView, flash }: ScreenProps) {
   const { game, players, roster } = g.bundle!;
   const [picks, setPicks] = useState<Record<string, string[]>>({}); // teamId → starter ids chosen by statistician
   const [reminded, setReminded] = useState<Record<string, boolean>>({});
   const [busy, setBusy] = useState(false);
+  const [editing, setEditing] = useState(false); // tap a player to fix name / number
+  const [editP, setEditP] = useState<Player | null>(null);
   const basic = game.statMode === 'basic';
 
   const teams = [game.home, game.away];
@@ -81,6 +85,8 @@ export function Lineup({ g, setView, flash }: ScreenProps) {
             <section key={i.team.id} className="card col" aria-label={i.team.school}>
               <div className="row between">
                 <strong>{i.team.school} · {i.team.ageGroup}</strong>
+                <button className={`btn small press ${editing ? 'primary' : 'ghost'}`} style={{ marginLeft: 'auto', marginRight: 8 }}
+                  aria-pressed={editing} onClick={() => setEditing((v) => !v)}>{editing ? 'Болсон' : 'Нэр, дугаар засах'}</button>
                 <span className={`tag ${i.coachSent ? 'done' : i.starters.length === 5 ? 'soon' : 'warn'}`}>
                   {i.coachSent ? 'Дасгалжуулагч илгээсэн' : i.starters.length === 5 ? 'Та сонгосон' : 'Илгээгээгүй'}
                 </span>
@@ -103,13 +109,13 @@ export function Lineup({ g, setView, flash }: ScreenProps) {
                 if (!p) return null;
                 const st = i.starters.includes(pid);
                 return (
-                  <button key={pid} className="press row" disabled={i.coachSent || basic}
-                    onClick={() => toggle(i.team, pid, i.starters)}
-                    aria-pressed={st} aria-label={`${p.fullName}${st ? ', гарааны 5' : ''}`}
+                  <button key={pid} className="press row" disabled={!editing && (i.coachSent || basic)}
+                    onClick={() => (editing ? setEditP(p) : toggle(i.team, pid, i.starters))}
+                    aria-pressed={editing ? undefined : st} aria-label={editing ? `${p.fullName} засах` : `${p.fullName}${st ? ', гарааны 5' : ''}`}
                     style={{ borderRadius: 12, padding: '8px 10px', textAlign: 'left', border: `2px solid ${st ? 'var(--orange)' : 'var(--bg)'}`, background: st ? '#FFF1E6' : 'var(--bg)' }}>
                     <span style={{ width: 40, fontWeight: 800 }}>#{p.jersey ?? '–'}</span>
                     <span style={{ flex: 1, fontWeight: 700 }}>{p.fullName}{!p.paid && <small style={{ color: 'var(--amber-ink)' }}> · төлбөр дутуу</small>}</span>
-                    <Star on={st} />
+                    {editing ? <span className="muted" style={{ fontSize: 13, fontWeight: 700 }}>Засах ›</span> : <Star on={st} />}
                   </button>
                 );
               })}
@@ -118,6 +124,17 @@ export function Lineup({ g, setView, flash }: ScreenProps) {
           ))}
         </div>
       </div>
+      {editP && (
+        <PlayerEditSheet player={editP} onClose={() => setEditP(null)} onSaved={(np) => {
+          g.setBundle((b) => b && ({
+            ...b,
+            players: b.players.map((x) => (x.id === np.id ? np : x)),
+            roster: b.roster.map((r) => (r.playerId === np.id ? { ...r, jersey: np.jersey } : r)),
+          }));
+          setEditP(null);
+          flash('Хадгаллаа', '#1E7A46');
+        }} />
+      )}
       <div className="bottombar">
         <div className="wrap col" style={{ gap: 6 }}>
           <button className="btn primary press" disabled={!ready || busy} onClick={start} aria-busy={busy || undefined}>{busy && <span className="spin-sm" aria-hidden />}{busy ? 'Эхлүүлж байна…' : g.state!.started ? 'Бүртгэл рүү буцах' : 'Тоглолт эхлүүлэх'}</button>

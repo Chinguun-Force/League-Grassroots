@@ -1,6 +1,6 @@
 // The statistician screens talk only to this interface (backed by the League's Supabase).
 
-import type { CorrectionRequest, Game, GameBundle, GameEvent, GameStatus, RosterEntry } from '../types';
+import type { CorrectionRequest, Game, GameBundle, GameEvent, GameStatus, Player, RosterEntry } from '../types';
 
 export interface DataSource {
   /** Games assigned to the signed-in statistician, soonest first. */
@@ -19,6 +19,12 @@ export interface DataSource {
   remindCoach(gameId: string, teamId: string): Promise<void>;
 
   answerRequest(requestId: string, status: 'applied' | 'rejected', answer: string): Promise<CorrectionRequest>;
+
+  /** Name of whoever is scoring this game on another device right now, or null. */
+  lockHolder(gameId: string, deviceId: string): Promise<string | null>;
+
+  /** Fix a player's name and jersey number (statisticians and registrars). */
+  updatePlayer(playerId: string, fullName: string, jersey: number | null): Promise<Player>;
 
   /** Report the game clock to the server (for the public live page and the OBS overlay). Best effort. */
   pushClock(gameId: string, period: number, seconds: number, running: boolean): Promise<void>;
