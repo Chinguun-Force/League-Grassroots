@@ -14,9 +14,9 @@ export const ROLE_LABEL: Record<Role, string> = {
 /** What each role is for, shown when creating a user. */
 export const ROLE_HINT: Record<Role, string> = {
   super_admin: 'Бүх хэрэглэгчийг үүсгэж, эрх өгнө. Бүх хэсэгт нэвтэрнэ.',
-  moderator: 'Тэмцээн зарлаж, тоглолт үүсгэн статистикч ононо.',
+  moderator: 'Тэмцээн зарлаж, оролцох тойрог, зочин багийг тохируулна. Тоглолт үүсгэж болно.',
   registrar: 'Тойрог, сургууль, баг, тамирчдыг бүртгэнэ.',
-  statistician: 'Өөрт оноогдсон тоглолтын оноог бүртгэнэ.',
+  statistician: 'Тоглолтын хуваарь гаргаж, ямар ч тоглолтын оноог бүртгэж засна.',
 };
 
 /** Where each role lands after signing in. */

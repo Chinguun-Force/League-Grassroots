@@ -42,6 +42,8 @@ export interface Game {
   status: GameStatus;
   home: Team;
   away: Team;
+  /** the statistician the moderator assigned; any statistician may still score or fix the game */
+  statisticianId?: string | null;
 }
 
 /** Shot / play events a statistician taps. */

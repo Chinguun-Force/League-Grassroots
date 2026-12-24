@@ -2,7 +2,10 @@
 
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
-import { requireModerator } from '@/lib/auth';
+import { requireModerator, requireRole } from '@/lib/auth';
+
+/** Games are scheduled by moderators and statisticians; tournaments and guest teams stay with moderators. */
+const requireScheduler = () => requireRole('moderator', 'statistician');
 import { supabaseServer } from '@/lib/supabase/server';
 import { isCategory, statModeFor } from '@/lib/league/categories';
 
@@ -33,7 +36,7 @@ export async function createTournament(f: FormData) {
 }
 
 export async function createGame(f: FormData) {
-  await requireModerator();
+  await requireScheduler();
   const tid = str(f, 'tournament_id'), home = str(f, 'home_team_id'), away = str(f, 'away_team_id');
   const path = `/moderator/tournaments/${tid}`;
   if (!home || !away || home === away) back(path, { err: 'Хоёр өөр баг сонгоно уу' });
@@ -67,7 +70,7 @@ export async function createGame(f: FormData) {
 }
 
 export async function assignStatistician(f: FormData) {
-  await requireModerator();
+  await requireScheduler();
   const gid = str(f, 'game_id'), tid = str(f, 'tournament_id');
   const db = await supabaseServer();
   const { error } = await db.from('games').update({ statistician_id: str(f, 'statistician_id') || null }).eq('id', gid);
@@ -77,7 +80,7 @@ export async function assignStatistician(f: FormData) {
 }
 
 export async function deleteGame(f: FormData) {
-  await requireModerator();
+  await requireScheduler();
   const gid = str(f, 'game_id'), tid = str(f, 'tournament_id');
   const db = await supabaseServer();
   const { error } = await db.from('games').delete().eq('id', gid).eq('status', 'scheduled');
@@ -86,9 +89,25 @@ export async function deleteGame(f: FormData) {
   back(`/moderator/tournaments/${tid}`, { ok: 'Тоглолт устгагдлаа' });
 }
 
+/** Change the date, time or court of a game that has not started. */
+export async function updateGame(f: FormData) {
+  await requireScheduler();
+  const gid = str(f, 'game_id'), tid = str(f, 'tournament_id');
+  const path = `/moderator/tournaments/${tid}`;
+  const date = str(f, 'date'), time = str(f, 'time');
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !/^\d{2}:\d{2}$/.test(time)) back(path, { err: 'Огноо, цагаа зөв оруулна уу' });
+  const db = await supabaseServer();
+  const { error } = await db.from('games')
+    .update({ starts_at: `${date}T${time}:00+08:00`, court: str(f, 'court') || null })
+    .eq('id', gid).eq('status', 'scheduled');
+  if (error) back(path, { err: error.message });
+  revalidatePath(path);
+  back(path, { ok: 'Тоглолт засагдлаа' });
+}
+
 /** Live broadcast settings of one game: the video link (YouTube / Facebook / Cloudflare Stream) and the public page. */
 export async function setStream(f: FormData) {
-  await requireModerator();
+  await requireScheduler();
   const gameId = String(f.get('game_id') ?? '');
   const tournamentId = String(f.get('tournament_id') ?? '');
   const url = String(f.get('stream_url') ?? '').trim();

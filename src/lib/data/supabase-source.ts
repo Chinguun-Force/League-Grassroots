@@ -20,6 +20,7 @@ const game = (r: any): Game => ({
   status: r.status,
   home: team(r.home),
   away: team(r.away),
+  statisticianId: r.statistician_id ?? null,
 });
 
 const player = (r: any): Player => ({
@@ -51,6 +52,18 @@ function check<T>(res: { data: T; error: { message: string } | null }): T {
 
 export class SupabaseSource implements DataSource {
   constructor(private db: SupabaseClient = supabaseBrowser()) {}
+
+  async lockHolder(gameId: string, deviceId: string): Promise<string | null> {
+    const { data: who, error } = await this.db.rpc('game_lock_holder', { g: gameId, device: deviceId });
+    if (error) return null;
+    return (who as string | null) ?? null;
+  }
+
+  async updatePlayer(playerId: string, fullName: string, jersey: number | null): Promise<Player> {
+    const { data: row, error } = await this.db.rpc('stat_update_player', { p_player: playerId, p_name: fullName, p_jersey: jersey });
+    if (error) throw new Error(error.message);
+    return player(row);
+  }
 
   async pushClock(gameId: string, period: number, seconds: number, running: boolean): Promise<void> {
     const { error } = await this.db.rpc('set_game_clock', { p_game: gameId, p_period: period, p_seconds: seconds, p_running: running });

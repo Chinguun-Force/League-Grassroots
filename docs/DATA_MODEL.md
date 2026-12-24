@@ -188,3 +188,15 @@ served only when `public_live`).
 `tournament_teams (tournament_id, team_id)`: a team from another district invited into a tournament. The team
 keeps its district (so it still belongs to its own district's tournament); the moderator's tournament page lists
 guests next to the district teams, and `createGame` accepts them.
+
+## Shared scoring (0013)
+
+Any active statistician can open, score and fix any game; `games.statistician_id` is only who the moderator assigned
+(shown first on that person's home screen, the rest under "Бусад тоглолтууд"). `is_my_game(g)` is true for the assigned
+person and for every statistician. The one-device lock stays: `heartbeat` / `set_game_state` refuse a second device for
+2 minutes, and `games.locked_by` + `game_lock_holder(g, device)` let the app warn "X is scoring this game right now".
+`stat_update_player(player, name, jersey)` lets statisticians (and registrars) fix a name or number; the number is copied to
+rosters of games not yet final.
+Statisticians also schedule games: insert/update games, delete games still `scheduled` (RLS), through the tournament
+screens (`/moderator/tournaments/*`, open to moderators and statisticians). Creating tournaments and guest teams stays
+with moderators. `list_statisticians()` gives the names for the "who scores this game" picker.

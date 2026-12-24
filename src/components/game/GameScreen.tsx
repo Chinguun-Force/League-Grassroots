@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useGame } from '@/lib/game/useGame';
+import { data } from '@/lib/data';
 import { Lineup } from './Lineup';
 import { LiveScorer } from './LiveScorer';
 import { FinalView } from './FinalView';
@@ -26,6 +27,20 @@ export function GameScreen({ gameId }: { gameId: string }) {
 
   const flash = (text: string, bg = '#10294A') => setToast({ text, bg, key: Date.now() });
 
+  // someone else scoring this game on another device right now: warn (scoring twice doubles the stats)
+  const [holder, setHolder] = useState<string | null>(null);
+  const [holderSeen, setHolderSeen] = useState(false);
+  const loaded = !!g.bundle;
+  useEffect(() => {
+    if (!loaded || g.bundle?.game.status === 'final') return;
+    let stop = false;
+    const check = () => data().lockHolder(gameId, g.deviceId()).then((h) => { if (!stop) setHolder(h); }).catch(() => {});
+    void check();
+    const iv = setInterval(check, 30000);
+    return () => { stop = true; clearInterval(iv); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [loaded, gameId]);
+
   if (g.error) {
     return (
       <main className="screen body wrap" style={{ justifyContent: 'center' }}>
@@ -45,6 +60,12 @@ export function GameScreen({ gameId }: { gameId: string }) {
       {view === 'live' && <LiveScorer {...props} />}
       {view === 'final' && <FinalView {...props} />}
       {view === 'fix' && <FixView {...props} />}
+      {holder && !holderSeen && (
+        <div className="lockwarn" role="alert">
+          <span><b>{holder}</b> энэ тоглолтыг яг одоо өөр төхөөрөмжөөс бүртгэж байна. Зэрэг бүртгэвэл үзүүлэлт давхардана. Засвар хийх бол түүнтэй тохиролцоорой.</span>
+          <button className="btn small press" onClick={() => setHolderSeen(true)}>Ойлголоо</button>
+        </div>
+      )}
       {toast && <div key={toast.key} className="toast" style={{ background: toast.bg }} role="status">{toast.text}</div>}
     </>
   );
