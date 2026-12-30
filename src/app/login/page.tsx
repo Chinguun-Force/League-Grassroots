@@ -3,6 +3,8 @@
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { supabaseBrowser } from '@/lib/supabase/client';
+import { report } from '@/lib/activity/report';
+import { reportFailedLogin } from '@/lib/activity/failed-login';
 import { homeFor } from '@/lib/roles';
 
 export default function LoginPage() {
@@ -20,9 +22,11 @@ export default function LoginPage() {
     const { data, error } = await db.auth.signInWithPassword({ email: email.trim(), password });
     if (error) {
       setBusy(false);
+      void reportFailedLogin(email, error.message === 'Invalid login credentials' ? 'password' : 'other').catch(() => {});
       setError(error.message === 'Invalid login credentials' ? 'Имэйл эсвэл нууц үг буруу байна' : error.message);
       return;
     }
+    void report('login');
     const { data: p } = await db.from('profiles').select('role').eq('id', data.user.id).maybeSingle();
     router.replace(homeFor(p?.role));
     router.refresh();

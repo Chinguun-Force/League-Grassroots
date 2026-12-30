@@ -6,6 +6,7 @@ import { signOut } from '@/lib/session-actions';
 import { Submit } from './Submit';
 
 const SECTIONS = [
+  { href: '/admin/activity', label: 'Хяналт', roles: ['super_admin'] },
   { href: '/admin/users', label: 'Хэрэглэгчид', roles: ['super_admin'] },
   { href: '/', label: 'Оноо бүртгэх', roles: ['statistician'] },
   { href: '/moderator/tournaments', label: 'Тэмцээн, тоглолтын хуваарь', roles: ['super_admin', 'moderator', 'statistician'] },

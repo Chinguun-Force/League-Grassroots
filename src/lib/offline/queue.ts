@@ -6,6 +6,7 @@
 import { createStore, get, update } from 'idb-keyval';
 import type { GameBundle, GameEvent } from '../types';
 import { data } from '../data';
+import { report } from '../activity/report';
 
 const store = typeof indexedDB !== 'undefined' ? createStore('league', 'queue') : undefined;
 const key = (gameId: string) => `pending:${gameId}`;
@@ -66,7 +67,8 @@ export async function flush(gameId: string): Promise<number> {
       return rest;
     }, store);
     return left;
-  } catch {
+  } catch (e) {
+    void report('warning', `Оноо сервер рүү илгээгдсэнгүй, төхөөрөмж дээр хадгалагдсан: ${e instanceof Error ? e.message : (e as { message?: string })?.message ?? ''}`);
     return (await pending(gameId)).length;
   } finally {
     flushing.delete(gameId);

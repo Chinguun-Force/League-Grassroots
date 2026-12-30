@@ -3,6 +3,7 @@ import { Manrope } from 'next/font/google';
 import './globals.css';
 import { Suspense } from 'react';
 import { RegisterSW } from '@/components/RegisterSW';
+import { ActivityBeacon } from '@/components/ActivityBeacon';
 import { NavProgress } from '@/components/NavProgress';
 
 const manrope = Manrope({ subsets: ['latin', 'cyrillic'], variable: '--font-manrope', display: 'swap' });
@@ -33,7 +34,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="mn" className={manrope.variable}>
       <body>
-        <Suspense fallback={null}><NavProgress /></Suspense>
+        <Suspense fallback={null}><NavProgress /><ActivityBeacon /></Suspense>
         {children}
         <RegisterSW />
       </body>

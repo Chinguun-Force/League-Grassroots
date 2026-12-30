@@ -488,3 +488,10 @@ table.rep.periods { width: auto; min-width: 50%; margin-bottom: 4px; }
 .reg-add:hover { border-color: #10294A; color: #10294A; }
 .lockwarn { position: fixed; left: 50%; bottom: 96px; transform: translateX(-50%); z-index: 60; width: min(560px, calc(100% - 24px)); background: #7A2E0E; color: #fff; border-radius: 16px; padding: 12px 14px; display: flex; gap: 12px; align-items: center; font-size: 14px; font-weight: 600; box-shadow: 0 10px 30px rgba(16, 41, 74, .3); }
 .lockwarn .btn { flex: none; background: #fff; color: #7A2E0E; }
+
+/* ── activity log (super admin) ── */
+.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+.feed { list-style: none; margin: 0; padding: 0; background: #fff; border-radius: 18px; }
+.feed li { display: flex; align-items: flex-start; gap: 12px; padding: 12px 14px; font-size: 14px; border-bottom: 1px solid #eef1f5; }
+.feed li:last-child { border-bottom: 0; }
+.feed .tag { min-width: 92px; justify-content: center; }
